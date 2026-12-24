@@ -1,0 +1,60 @@
+import { PROVIDER_ID } from "virtual:manifest";
+import { parseJson } from "./json";
+
+const CACHE_TTL_SECONDS = 15 * 60;
+const NAME_TTL_SECONDS = 24 * 60 * 60;
+const SOURCE_TTL_MS = 60 * 60 * 1000;
+
+export function toRef(type: string, nativeId: string): Ref {
+    return { providerId: PROVIDER_ID, type, nativeId };
+}
+
+export function toRecords(type: string, items: SourceRecord["extra"] extends infer Extra ? (Extra & { id: string; title: string })[] : never): SourceRecords {
+    return {
+        items: items.map(({ id, title, ...extra }) => ({ ref: toRef(type, id), name: title, extra })),
+        nextCursor: "",
+        state: "complete",
+    };
+}
+
+export async function recall<T>(key: string): Promise<T | null> {
+    const entry = await caye.cache.get({ key }).catch(() => undefined);
+
+    return entry?.kind === "text" ? parseJson<T>(entry.text) : null;
+}
+
+export async function store<T>(key: string, load: () => Promise<T>, isEmpty: (value: T) => boolean): Promise<T> {
+    const value = await load();
+    if (!isEmpty(value)) {
+        await caye.cache.set({ key, value: { kind: "text", text: JSON.stringify(value) }, ttlSeconds: CACHE_TTL_SECONDS }).catch(() => {});
+    }
+
+    return value;
+}
+
+export async function toHandle(url: string, headers: Record<string, string>): Promise<Handle> {
+    const { handle } = await caye.http({ url, headers, mode: "handle" });
+    if (!handle) throw { code: "unavailable", message: "Source is unavailable." };
+
+    return handle;
+}
+
+export async function rememberNames(records: SourceRecords): Promise<SourceRecords> {
+    if (!__SEANIME__) {
+        for (const { ref, name } of records.items) {
+            await caye.cache
+                .set({ key: `name:${ref.nativeId}`, value: { kind: "text", text: JSON.stringify(name) }, ttlSeconds: NAME_TTL_SECONDS })
+                .catch(() => {});
+        }
+    }
+
+    return records;
+}
+
+export async function readRecord(ref: Ref): Promise<SourceRecord> {
+    return { ref, name: (await recall<string>(`name:${ref.nativeId}`)) ?? ref.nativeId };
+}
+
+export function sourceExpiry(): string {
+    return new Date(Date.now() + SOURCE_TTL_MS).toISOString();
+}

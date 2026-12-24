@@ -30,7 +30,7 @@ function wordToHex(word: number): string {
 }
 
 export function md5(input: string): string {
-    const bytes = Array.from($toBytes(input));
+    const bytes = Array.from(unescape(encodeURIComponent(input)), (char) => char.charCodeAt(0));
     const bitLength = bytes.length * 8;
 
     bytes.push(0x80);

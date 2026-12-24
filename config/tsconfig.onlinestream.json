@@ -5,8 +5,12 @@
         "tsBuildInfoFile": "../node_modules/.cache/tsc/onlinestream.tsbuildinfo"
     },
     "include": [
-        "../src/onlinestream/**/payload.ts",
+        "../src/extensions/onlinestream/**/payload.ts",
         "../src/_shared/onlinestream/**/*.ts",
-        "../src/_shared/core/**/*.ts"
+        "../src/_shared/core/**/*.ts",
+        "../src/_shared/caye/**/*.ts",
+        "../src/_shared/seanime/core.d.ts",
+        "../src/_shared/seanime/host.ts",
+        "../src/_shared/seanime/onlinestream.ts"
     ]
 }

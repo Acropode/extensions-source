@@ -1,10 +1,5 @@
 name: Build extensions
-description: Typecheck, bump, build and verify the extension manifests
-
-outputs:
-  manifests:
-    description: Space-separated manifest paths of the concerned extensions
-    value: ${{ steps.concerned.outputs.manifests }}
+description: Typecheck, bump and verify the extensions
 
 runs:
   using: composite
@@ -45,34 +40,10 @@ runs:
         BASE: ${{ steps.base.outputs.ref }}
       run: npm run bump -- "$BASE"
 
-    - name: Determine concerned extensions
-      id: concerned
+    - name: Check manifests and build concerned extensions
       shell: bash
       env:
         BASE: ${{ steps.base.outputs.ref }}
       run: |
         DIRS=$(npx tsx tools/ci/concerned-extensions.ts "$BASE")
-
-        DELIMITER="dirs_$(openssl rand -hex 8)"
-        echo "dirs<<$DELIMITER" >> "$GITHUB_OUTPUT"
-        echo "$DIRS" >> "$GITHUB_OUTPUT"
-        echo "$DELIMITER" >> "$GITHUB_OUTPUT"
-
-        MANIFESTS=$(echo "$DIRS" | sed '/^$/d' | awk '{print $0"/manifest.json"}' | tr '\n' ' ')
-        echo "manifests=$MANIFESTS" >> "$GITHUB_OUTPUT"
-
-    - name: Build concerned extensions
-      shell: bash
-      env:
-        DIRS: ${{ steps.concerned.outputs.dirs }}
-      run: |
-        if [ -z "$(echo "$DIRS" | tr -d '[:space:]')" ]; then
-          echo "No concerned extensions"
-          exit 0
-        fi
-
-        npm run build -- $DIRS
-
-    - name: Check manifests
-      shell: bash
-      run: npm run check
+        npm run check -- --only $DIRS

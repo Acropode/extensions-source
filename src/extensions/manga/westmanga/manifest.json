@@ -1,0 +1,20 @@
+{
+    "id": "westmanga",
+    "name": "WestManga",
+    "author": "Acropode",
+    "lang": "id",
+    "version": "1.1.0",
+    "website": "https://v1.westmanga.my",
+    "description": "WestManga adalah situs komik terjemahan bahasa Indonesia",
+    "tags": [
+        "manga",
+        "reader"
+    ],
+    "caye": {
+        "permissions": [
+            "http:*",
+            "cache"
+        ],
+        "siteUrlSetting": true
+    }
+}

@@ -1,11 +1,10 @@
 const WHITESPACE_RE = /\s+/g;
-const LT_RE = /</g;
-const DIACRITICS_RE = /\p{M}+/gu;
+const DIACRITICS_RE = /[\u0300-\u036f]+/g;
 const LEADING_SPACE_RE = /^\s+/;
 const TRAILING_SPACE_RE = /\s+$/;
 
 export function decodeEntities(text: string): string {
-    return LoadDoc(`<div>${text.replace(LT_RE, "&lt;")}</div>`)("div").text();
+    return caye.html.unescape(text);
 }
 
 export function normalizeText(text: string): string {
@@ -16,7 +15,7 @@ export function stripDiacritics(text: string): string {
     return text.normalize("NFD").replace(DIACRITICS_RE, "");
 }
 
-export function getText(selection: DocSelection): string {
+export function getText(selection: Selection): string {
     return normalizeText(selection.text());
 }
 

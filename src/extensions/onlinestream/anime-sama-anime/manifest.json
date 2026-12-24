@@ -1,0 +1,25 @@
+{
+    "id": "anime-sama-anime",
+    "name": "Anime-Sama",
+    "author": "Acropode",
+    "lang": "fr",
+    "version": "1.2.0",
+    "website": "https://anime-sama.tv",
+    "description": "Anime-Sama est une plateforme française de streaming d'anime",
+    "servers": [
+        "uqload",
+        "vidmoly",
+        "voe"
+    ],
+    "tags": [
+        "anime",
+        "stream"
+    ],
+    "caye": {
+        "permissions": [
+            "http:*",
+            "cache"
+        ],
+        "siteUrlSetting": true
+    }
+}

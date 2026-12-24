@@ -1,5 +1,11 @@
-export function toArray(selection: DocSelection): DocSelection[] {
-    const items: DocSelection[] = [];
+export function loadHtml(html: string): (selector: string) => Selection {
+    const root = caye.html.parse(html);
+
+    return (selector) => root.find(selector);
+}
+
+export function toArray(selection: Selection): Selection[] {
+    const items: Selection[] = [];
 
     selection.each((_, item) => {
         items.push(item);
@@ -9,15 +15,12 @@ export function toArray(selection: DocSelection): DocSelection[] {
 }
 
 export function scriptContaining(html: string, needle: string | RegExp): string | null {
-    const script = LoadDoc(html)("script")
-        .filter((_, element) => (typeof needle === "string" ? element.text().includes(needle) : needle.test(element.text())))
-        .first();
+    const script = toArray(loadHtml(html)("script"))
+        .find((element) => (typeof needle === "string" ? element.text().includes(needle) : needle.test(element.text())));
 
-    return script.length() > 0 ? script.text() : null;
+    return script ? script.text() : null;
 }
 
 export function firstText(html: string, selector: string): string | null {
-    const script = LoadDoc(html)(selector).first();
-
-    return script.length() > 0 ? script.text() : null;
+    return toArray(loadHtml(html)(selector))[0]?.text() ?? null;
 }

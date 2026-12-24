@@ -1,9 +1,10 @@
-import { WEBSITE } from "virtual:website";
+import { WEBSITE } from "virtual:manifest";
 import { memoizeAsync } from "../../core/cache";
 import { utcIso } from "../../core/dates";
-import { getText, scriptContaining } from "../../core/html";
+import { getText, loadHtml, scriptContaining } from "../../core/html";
 import { fetchJson, fetchText } from "../../core/http";
 import { absUrl, isAbsoluteUrl, pathOf, queryParam, trimLeadingSlashes, withQuery } from "../../core/url";
+import { MangaSource } from "../source";
 import { sortChapters } from "../provider-helpers";
 
 type SearchResponse = {
@@ -30,7 +31,7 @@ function extractUserHash(html: string): string | null {
     return USER_HASH_RE.exec(html)?.[1] ?? null;
 }
 
-export abstract class GroupLe implements MangaProvider {
+export abstract class GroupLe extends MangaSource {
     protected abstract readonly siteId: number;
 
     private userHash: string | null = null;
@@ -40,11 +41,9 @@ export abstract class GroupLe implements MangaProvider {
         return html ? extractUserHash(html) : null;
     });
 
-    getSettings(): Settings {
-        return { supportsMultiScanlator: true };
-    }
+    override readonly supportsMultiScanlator = true;
 
-    async search(opts: QueryOptions): Promise<SearchResult[]> {
+    protected async searchManga(opts: QueryOptions): Promise<SearchResult[]> {
         const url = withQuery(`${WEBSITE}/api/catalog/search`, {
             offset: "0",
             sortType: "RATING",
@@ -60,11 +59,11 @@ export abstract class GroupLe implements MangaProvider {
         }));
     }
 
-    async findChapters(id: string): Promise<ChapterDetails[]> {
+    protected async findChapters(id: string): Promise<ChapterDetails[]> {
         const html = await this.fetchHtml(`${WEBSITE}/${trimLeadingSlashes(id)}`);
         if (!html || html.includes("Запрещена публикация произведения по копирайту")) return [];
 
-        const $ = LoadDoc(html);
+        const $ = loadHtml(html);
         const title = getText($(".cr-hero-names__main").first());
         const searchParams = this.chapterSearchParams(html);
 
@@ -95,7 +94,7 @@ export abstract class GroupLe implements MangaProvider {
         return sortChapters(chapters);
     }
 
-    async findChapterPages(id: string): Promise<ChapterPage[]> {
+    protected async findChapterPages(id: string): Promise<ChapterPage[]> {
         const url = await this.chapterUrl(id);
 
         const html = await this.fetchHtml(url);

@@ -1,5 +1,9 @@
-declare module "virtual:website" {
-    export const WEBSITE: string;
+declare const __SEANIME__: boolean;
+
+declare module "virtual:manifest" {
+    export const PROVIDER_ID: string;
+    export let WEBSITE: string;
+    export function setWebsite(url: string | undefined): void;
 }
 
 declare class URLSearchParams {

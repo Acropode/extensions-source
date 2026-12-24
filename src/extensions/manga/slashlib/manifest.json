@@ -1,0 +1,21 @@
+{
+    "id": "slashlib",
+    "name": "SlashLib",
+    "author": "Acropode",
+    "lang": "ru",
+    "version": "1.1.0",
+    "website": "https://v2.shlib.life",
+    "description": "SlashLib — это русскоязычная платформа сканлейта",
+    "template": "libgroup",
+    "tags": [
+        "manga",
+        "reader"
+    ],
+    "caye": {
+        "permissions": [
+            "http:*",
+            "cache"
+        ],
+        "siteUrlSetting": true
+    }
+}

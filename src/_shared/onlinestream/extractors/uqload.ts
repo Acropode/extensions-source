@@ -1,4 +1,4 @@
-import { getText } from "../../core/html";
+import { getText, loadHtml } from "../../core/html";
 import { fetchForm, fetchText } from "../../core/http";
 import { absUrl, originOf } from "../../core/url";
 import { noSources, videoSource } from "../provider-helpers";
@@ -10,7 +10,7 @@ const DIMENSIONS_RE = /\d+\s*[×x]\s*\d+/;
 function extractQualities(html: string, baseUrl: string): { url: string; resolution: string }[] {
     const qualities: { url: string; resolution: string }[] = [];
 
-    LoadDoc(html)("a.pg-dlv__row").each((_, row) => {
+    loadHtml(html)("a.pg-dlv__row").each((_, row) => {
         const href = row.attr("href");
         if (!href) return;
 
@@ -24,21 +24,24 @@ function extractQualities(html: string, baseUrl: string): { url: string; resolut
     return qualities;
 }
 
-async function resolveQuality(qualityUrl: string, resolution: string, label: string): Promise<VideoSource | null> {
+async function resolveQuality(
+    formHtml: string | null,
+    qualityUrl: string,
+    resolution: string,
+    label: string,
+): Promise<VideoSource | null> {
     const videoId = qualityUrl.match(VIDEO_ID_RE)?.[1];
-
-    const formHtml = await fetchText(qualityUrl);
     if (!formHtml) return null;
 
     const fields = parseDownloadForm(formHtml, videoId);
     if (!fields) return null;
 
-    $sleep(1000 + Math.random() * 500);
+    await caye.sleep(1000 + Math.floor(Math.random() * 500));
 
     const resultHtml = await fetchForm(qualityUrl, fields);
     if (!resultHtml) return null;
 
-    const mp4Url = LoadDoc(resultHtml)("a.download-btn[href]").first().attr("href");
+    const mp4Url = loadHtml(resultHtml)("a.download-btn[href]").first().attr("href");
     if (!mp4Url) return null;
 
     return videoSource("mp4", mp4Url, label, resolution);
@@ -57,8 +60,13 @@ export async function extractUqload(playerUrl: string, label: string): Promise<E
     const qualities = extractQualities(listingHtml, `${origin}/`);
     if (!qualities.length) return noSources();
 
-    const sources = (await Promise.all(qualities.map((q) => resolveQuality(q.url, q.resolution, label))))
-        .filter((source): source is VideoSource => source !== null);
+    const forms = await Promise.all(qualities.map((quality) => fetchText(quality.url)));
+    const sources: VideoSource[] = [];
+
+    for (const [index, quality] of qualities.entries()) {
+        const source = await resolveQuality(forms[index] ?? null, quality.url, quality.resolution, label);
+        if (source) sources.push(source);
+    }
 
     return { sources, headers: { Referer: `${origin}/` } };
 }

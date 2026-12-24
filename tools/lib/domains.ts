@@ -10,12 +10,13 @@ export type Domain = {
 };
 
 export const CORE_ROOT = "src/_shared/core";
+export const EXTENSIONS_ROOT = "src/extensions";
 
 function defineDomain(options: { name: string; itemsFolder: string; manifestField: string }): Domain {
     const sharedRoot = `src/_shared/${options.name}`;
 
     return {
-        root: `src/${options.name}`,
+        root: `${EXTENSIONS_ROOT}/${options.name}`,
         sharedRoot,
         itemsDir: `${sharedRoot}/${options.itemsFolder}`,
         registryPath: `${sharedRoot}/registry.json`,
@@ -27,7 +28,7 @@ export const DOMAINS: Domain[] = [
     defineDomain({
         name: "onlinestream",
         itemsFolder: "extractors",
-        manifestField: "extractors",
+        manifestField: "servers",
     }),
     defineDomain({
         name: "manga",

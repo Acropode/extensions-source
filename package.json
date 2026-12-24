@@ -1,5 +1,5 @@
 {
-    "name": "seanime-pl",
+    "name": "extensions-source",
     "private": true,
     "engines": {
         "node": ">=20"
@@ -8,12 +8,14 @@
         "typecheck": "tsc -b",
         "build": "tsx tools/build/index.ts",
         "check": "tsx tools/ci/check-manifests.ts",
-        "bump": "tsx tools/ci/bump-versions.ts"
+        "bump": "tsx tools/ci/bump-versions.ts",
+        "publish:releases": "tsx tools/ci/publish.ts"
     },
     "devDependencies": {
         "@types/node": "^22.20.8",
         "esbuild": "^0.28.2",
         "tsx": "^4.23.16",
-        "typescript": "^7.1.2"
+        "typescript": "^7.1.2",
+        "fflate": "^0.8.2"
     }
 }

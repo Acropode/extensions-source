@@ -1,0 +1,20 @@
+{
+    "id": "mangas-kai",
+    "name": "Mangas Kaï",
+    "author": "Acropode",
+    "lang": "fr",
+    "version": "1.1.0",
+    "website": "https://mangaskai.com",
+    "description": "Mangas Kaï est une plateforme française de scantrad",
+    "tags": [
+        "manga",
+        "reader"
+    ],
+    "caye": {
+        "permissions": [
+            "http:*",
+            "cache"
+        ],
+        "siteUrlSetting": true
+    }
+}

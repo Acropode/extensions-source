@@ -17,7 +17,7 @@ function bestSrcsetUrl(srcset: string): string | null {
     return best?.url ?? null;
 }
 
-export function getImageSource(element: DocSelection, attrs: string[]): string | null {
+export function getImageSource(element: Selection, attrs: string[]): string | null {
     for (const name of attrs) {
         const value = element.attr(name);
         if (!value) continue;
@@ -29,6 +29,6 @@ export function getImageSource(element: DocSelection, attrs: string[]): string |
     return null;
 }
 
-export function getImageUrl(element: DocSelection): string | null {
+export function getImageUrl(element: Selection): string | null {
     return getImageSource(element, IMAGE_ATTRS);
 }

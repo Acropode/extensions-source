@@ -1,0 +1,25 @@
+{
+    "id": "french-stream",
+    "name": "French Stream",
+    "author": "Acropode",
+    "lang": "fr",
+    "version": "1.3.0",
+    "website": "https://french-stream.net",
+    "description": "French Stream est une plateforme française de streaming pour séries et films",
+    "servers": [
+        "vidzy",
+        "uqload"
+    ],
+    "tags": [
+        "movies",
+        "shows",
+        "stream"
+    ],
+    "caye": {
+        "permissions": [
+            "http:*",
+            "cache"
+        ],
+        "siteUrlSetting": true
+    }
+}

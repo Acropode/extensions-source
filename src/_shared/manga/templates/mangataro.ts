@@ -1,10 +1,11 @@
-import { WEBSITE } from "virtual:website";
+import { WEBSITE } from "virtual:manifest";
 import { relativeDateIso } from "../../core/dates";
 import { md5 } from "../../core/encoding";
 import { decodeEntities } from "../../core/html";
-import { fetchJson } from "../../core/http";
+import { fetchJson, request } from "../../core/http";
 import { parseJson } from "../../core/json";
 import { absUrl } from "../../core/url";
+import { MangaSource } from "../source";
 import { sortChapters } from "../provider-helpers";
 
 type SearchManga = {
@@ -80,16 +81,14 @@ function chapterIdFromUrl(url: string): string | null {
     return CHAPTER_ID_RE.exec(clean.replace(TRAILING_SLASHES_RE, ""))?.[1] ?? null;
 }
 
-export abstract class MangaTaro implements MangaProvider {
+export abstract class MangaTaro extends MangaSource {
     protected abstract readonly language: string;
 
     private serverTimeOffset = 0;
 
-    getSettings(): Settings {
-        return { supportsMultiScanlator: true };
-    }
+    override readonly supportsMultiScanlator = true;
 
-    async search(opts: QueryOptions): Promise<SearchResult[]> {
+    protected async searchManga(opts: QueryOptions): Promise<SearchResult[]> {
         const json = await fetchJson<SearchResponse>(`${WEBSITE}/auth/search`, {
             method: "POST",
             headers: { ...this.headers(), "Content-Type": "application/json" },
@@ -105,7 +104,7 @@ export abstract class MangaTaro implements MangaProvider {
             }));
     }
 
-    async findChapters(id: string): Promise<ChapterDetails[]> {
+    protected async findChapters(id: string): Promise<ChapterDetails[]> {
         const entries: ChapterEntry[] = [];
 
         let page = await this.fetchChapterPage(id, 0);
@@ -130,7 +129,7 @@ export abstract class MangaTaro implements MangaProvider {
         return sortChapters(chapters);
     }
 
-    async findChapterPages(id: string): Promise<ChapterPage[]> {
+    protected async findChapterPages(id: string): Promise<ChapterPage[]> {
         const json = await fetchJson<PagesResponse>(`${WEBSITE}/auth/chapter-content?chapter_id=${encodeURIComponent(id)}`, {
             headers: this.headers(),
         });
@@ -182,7 +181,7 @@ export abstract class MangaTaro implements MangaProvider {
 
     private async requestChapterPage(mangaId: string, offset: number): Promise<ChapterPageRequest> {
         try {
-            const res = await fetch(this.chapterListUrl(mangaId, offset), { headers: this.headers() });
+            const res = await request(this.chapterListUrl(mangaId, offset), { headers: this.headers() });
 
             if (!res.ok) {
                 const serverTime = Date.parse(res.headers["Date"] ?? res.headers["date"] ?? "");

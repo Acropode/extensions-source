@@ -1,8 +1,9 @@
-import { WEBSITE } from "virtual:website";
+import { WEBSITE } from "virtual:manifest";
 import { relativeDateIso, utcIso } from "../../core/dates";
-import { getImageSource, getText, toArray } from "../../core/html";
+import { getImageSource, getText, loadHtml, toArray } from "../../core/html";
 import { cookieHeader, fetchResponse } from "../../core/http";
 import { absUrl, relativePath } from "../../core/url";
+import { MangaSource } from "../source";
 import { ANY_NUMBER_RE, matchChapterNumber, sortChapters } from "../provider-helpers";
 
 type Page = {
@@ -18,7 +19,7 @@ const TRAILING_NUMBER_RE = /(\d+(?:\.\d+)?)(?=\D*$)/;
 
 const CHAPTER_NUMBER_RES = [/(?:\bch(?:ap(?:ter)?)?\.?|第|#)\s*(\d+(?:\.\d+)?)/i, /(\d+(?:\.\d+)?)\s*[話话章]/, ANY_NUMBER_RE];
 
-export abstract class FMReader implements MangaProvider {
+export abstract class FMReader extends MangaSource {
     protected readonly requestPath: string = "manga-list.html";
     protected readonly cookies: Record<string, string> = {};
 
@@ -37,18 +38,14 @@ export abstract class FMReader implements MangaProvider {
     protected readonly pageImageSelector: string = "img.chapter-img";
     protected readonly pageImageAttrs: string[] = IMG_ATTRS;
 
-    getSettings(): Settings {
-        return {};
-    }
-
-    async search(opts: QueryOptions): Promise<SearchResult[]> {
+    protected async searchManga(opts: QueryOptions): Promise<SearchResult[]> {
         const url = this.searchUrl(opts.query);
         const html = await this.fetchHtml(url);
 
         return html ? this.parseSearch(html, url) : [];
     }
 
-    async findChapters(id: string): Promise<ChapterDetails[]> {
+    protected async findChapters(id: string): Promise<ChapterDetails[]> {
         const pageUrl = this.absolute(id);
         const listUrl = this.chapterListUrl(id);
         const page = await this.fetchPage(pageUrl);
@@ -62,7 +59,7 @@ export abstract class FMReader implements MangaProvider {
         return this.parseChapters(this.pageAnchors(page.html), pageUrl);
     }
 
-    async findChapterPages(id: string): Promise<ChapterPage[]> {
+    protected async findChapterPages(id: string): Promise<ChapterPage[]> {
         const url = this.absolute(id);
         const html = await this.fetchHtml(url);
 
@@ -122,7 +119,7 @@ export abstract class FMReader implements MangaProvider {
         return (await this.fetchPage(url))?.html ?? null;
     }
 
-    private resolve(url: string, pageUrl: string): string {
+    private resolveLink(url: string, pageUrl: string): string {
         return absUrl(url.trim(), pageUrl);
     }
 
@@ -133,14 +130,14 @@ export abstract class FMReader implements MangaProvider {
     private parseSearch(html: string, pageUrl: string): SearchResult[] {
         const results: SearchResult[] = [];
 
-        LoadDoc(html)(`${this.within(this.mangaListClass)}.${this.mangaCardClass}`).each((_, card) => {
+        loadHtml(html)(`${this.within(this.mangaListClass)}.${this.mangaCardClass}`).each((_, card) => {
             const link = card.find(`.${this.mangaTitleClass} a[href], a.${this.mangaTitleClass}[href]`).first();
             const title = getText(link);
             const href = link.attr("href");
             if (!title || href === undefined) return;
 
             results.push({
-                id: relativePath(this.resolve(href, pageUrl)),
+                id: relativePath(this.resolveLink(href, pageUrl)),
                 title,
                 image: this.coverUrl(card, pageUrl),
             });
@@ -149,34 +146,34 @@ export abstract class FMReader implements MangaProvider {
         return results;
     }
 
-    private coverUrl(card: DocSelection, pageUrl: string): string | undefined {
+    private coverUrl(card: Selection, pageUrl: string): string | undefined {
         const block = card.find(`.${this.mangaCoverClass}`).first();
-        const cover = block.length() > 0 ? block : card.find("img").first();
+        const cover = toArray(block)[0] ?? toArray(card.find("img"))[0];
 
-        return cover.length() > 0 ? this.imgAttr(cover, IMG_ATTRS, pageUrl) : undefined;
+        return cover ? this.imgAttr(cover, IMG_ATTRS, pageUrl) : undefined;
     }
 
-    private pageAnchors(html: string): DocSelection[] {
-        return toArray(LoadDoc(html)(`${this.within(this.chapterListClass)}a[href]`));
+    private pageAnchors(html: string): Selection[] {
+        return toArray(loadHtml(html)(`${this.within(this.chapterListClass)}a[href]`));
     }
 
-    private fragmentAnchors(html: string): DocSelection[] {
+    private fragmentAnchors(html: string): Selection[] {
         const anchors = this.pageAnchors(html);
         if (anchors.length > 0 || this.chapterListClass === null) return anchors;
 
         const nameClass = this.chapterNameClass;
 
-        return toArray(LoadDoc(html)("a[href]"))
+        return toArray(loadHtml(html)("a[href]"))
             .filter((anchor) => !nameClass || getText(anchor.find(`.${nameClass}`).first()) !== "");
     }
 
-    private parseChapters(anchors: DocSelection[], pageUrl: string): ChapterDetails[] {
+    private parseChapters(anchors: Selection[], pageUrl: string): ChapterDetails[] {
         const linkBase = this.chapterLinkBase(pageUrl);
         const chapters: Omit<ChapterDetails, "index">[] = [];
         const seen = new Set<string>();
 
         for (const anchor of anchors) {
-            const id = relativePath(this.resolve(anchor.attr("href") ?? "", linkBase));
+            const id = relativePath(this.resolveLink(anchor.attr("href") ?? "", linkBase));
             if (!id || seen.has(id)) continue;
             seen.add(id);
 
@@ -200,7 +197,7 @@ export abstract class FMReader implements MangaProvider {
         const headers = this.buildHeaders({ Referer: pageUrl });
         const pages: ChapterPage[] = [];
 
-        LoadDoc(html)(this.pageImageSelector).each((_, img) => {
+        loadHtml(html)(this.pageImageSelector).each((_, img) => {
             const url = this.imgAttr(img, this.pageImageAttrs, pageUrl);
             if (url) pages.push({ url, index: pages.length, headers });
         });
@@ -208,10 +205,10 @@ export abstract class FMReader implements MangaProvider {
         return pages;
     }
 
-    private imgAttr(element: DocSelection, attrs: string[], pageUrl: string): string | undefined {
+    private imgAttr(element: Selection, attrs: string[], pageUrl: string): string | undefined {
         const url = getImageSource(element, attrs);
 
-        return url ? this.resolve(url, pageUrl) : undefined;
+        return url ? this.resolveLink(url, pageUrl) : undefined;
     }
 
     private chapterNumber(name: string, id: string): string {

@@ -1,7 +1,8 @@
-import { WEBSITE } from "virtual:website";
+import { WEBSITE } from "virtual:manifest";
 import { memoizeAsync } from "../../core/cache";
 import { fetchJson } from "../../core/http";
 import { withQuery } from "../../core/url";
+import { MangaSource } from "../source";
 import { sortChapters } from "../provider-helpers";
 
 type MangaShort = {
@@ -50,18 +51,16 @@ type ConstantsResponse = {
     data?: { imageServers?: ImageServer[] };
 };
 
-export abstract class LibGroup implements MangaProvider {
+export abstract class LibGroup extends MangaSource {
     protected abstract readonly siteId: number;
     protected abstract readonly apiUrl: string;
 
     protected readonly imgApiUrl: string = "https://api.cdnlibs.org";
     private readonly getImgUrl = memoizeAsync(() => this.loadImgUrl());
 
-    getSettings(): Settings {
-        return { supportsMultiScanlator: true };
-    }
+    override readonly supportsMultiScanlator = true;
 
-    async search(opts: QueryOptions): Promise<SearchResult[]> {
+    protected async searchManga(opts: QueryOptions): Promise<SearchResult[]> {
         const url = withQuery(`${this.apiUrl}/api/manga`, {
             page: "1",
             "site_id[]": String(this.siteId),
@@ -78,7 +77,7 @@ export abstract class LibGroup implements MangaProvider {
         }));
     }
 
-    async findChapters(id: string): Promise<ChapterDetails[]> {
+    protected async findChapters(id: string): Promise<ChapterDetails[]> {
         const json = await this.fetchApi<ChaptersResponse>(`${this.apiUrl}/api/manga/${id}/chapters`);
         const data = json?.data;
         if (!data?.length) return [];
@@ -94,7 +93,7 @@ export abstract class LibGroup implements MangaProvider {
         return sortChapters(chapters);
     }
 
-    async findChapterPages(id: string): Promise<ChapterPage[]> {
+    protected async findChapterPages(id: string): Promise<ChapterPage[]> {
         const [json, server] = await Promise.all([this.fetchApi<PagesResponse>(`${this.apiUrl}/api/manga/${id}`), this.getImgUrl()]);
         const pages = json?.data?.pages;
         if (!pages || !server) return [];

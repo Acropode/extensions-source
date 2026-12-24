@@ -1,0 +1,21 @@
+{
+    "id": "zazaza",
+    "name": "ZazaZa",
+    "author": "Acropode",
+    "lang": "ru",
+    "version": "1.1.0",
+    "website": "https://b.zazaza.me",
+    "description": "ZazaZa — это русскоязычная платформа сканлейта",
+    "template": "grouple",
+    "tags": [
+        "manga",
+        "reader"
+    ],
+    "caye": {
+        "permissions": [
+            "http:*",
+            "cache"
+        ],
+        "siteUrlSetting": true
+    }
+}

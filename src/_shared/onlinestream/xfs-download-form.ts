@@ -1,7 +1,8 @@
 import { fetchForm, fetchText } from "../core/http";
+import { loadHtml } from "../core/html";
 
 export function parseDownloadForm(html: string, fallbackId: string | undefined, extraFields: string[] = []): Record<string, string> | null {
-    const $ = LoadDoc(html);
+    const $ = loadHtml(html);
     const inputValue = (name: string): string | undefined => $(`input[name="${name}"][value]`).first().attr("value");
 
     const hash = inputValue("hash");
@@ -32,5 +33,5 @@ export async function fetchDirectDownloadUrl(formUrl: string, videoId: string, l
 
     const result = await fetchForm(formUrl, fields);
 
-    return result ? (LoadDoc(result)(`a.${linkClassName}[href]`).first().attr("href") ?? null) : null;
+    return result ? (loadHtml(result)(`a.${linkClassName}[href]`).first().attr("href") ?? null) : null;
 }

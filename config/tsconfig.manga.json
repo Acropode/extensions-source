@@ -5,8 +5,12 @@
         "tsBuildInfoFile": "../node_modules/.cache/tsc/manga.tsbuildinfo"
     },
     "include": [
-        "../src/manga/**/payload.ts",
+        "../src/extensions/manga/**/payload.ts",
         "../src/_shared/manga/**/*.ts",
-        "../src/_shared/core/**/*.ts"
+        "../src/_shared/core/**/*.ts",
+        "../src/_shared/caye/**/*.ts",
+        "../src/_shared/seanime/core.d.ts",
+        "../src/_shared/seanime/host.ts",
+        "../src/_shared/seanime/manga.ts"
     ]
 }

@@ -3,7 +3,7 @@
     python tools/dev/set-icon.py SOURCE EXTENSION [--force] [--background HEX] [--padding PERCENT]
 
 EXTENSION is an extension id or the path of its directory
-The icon is written to <extension dir>/icon.ico
+The icon is written to <extension dir>/icon.png
 
 The icon is always opaque: transparent pixels are flattened on --background
 (hex, white by default)
@@ -14,7 +14,6 @@ Requires Pillow: pip install pillow (and cairosvg for SVG sources)
 import argparse
 import io
 import re
-import struct
 import sys
 from pathlib import Path
 
@@ -24,8 +23,8 @@ except ImportError:
     sys.exit("error: Pillow is required, install it with: pip install pillow")
 
 ROOT = Path(__file__).resolve().parents[2]
-ICON_NAME = "icon.ico"
-SIZES = (128, 64, 32, 16)
+ICON_NAME = "icon.png"
+SIZE = 256
 SVG_SIZE = 512
 
 def display(path):
@@ -100,21 +99,6 @@ def encode_png(image):
     return buffer.getvalue()
 
 
-def build_ico(source):
-    images = [encode_png(source.resize((size, size), Image.Resampling.LANCZOS)) for size in SIZES]
-
-    header = struct.pack("<HHH", 0, 1, len(images))
-    offset = 6 + 16 * len(images)
-    directory = b""
-    body = b""
-
-    for size, png in zip(SIZES, images):
-        directory += struct.pack("<BBBBHHII", size % 256, size % 256, 0, 0, 1, 24, len(png), offset + len(body))
-        body += png
-
-    return header + directory + body
-
-
 def main():
     parser = argparse.ArgumentParser(description=f"Set the {ICON_NAME} of an extension from a PNG, JPEG, ICO or SVG image")
     parser.add_argument("source", type=Path, help="source image path")
@@ -133,18 +117,17 @@ def main():
             raise ValueError(f"{display(output)} already exists, use --force to replace it")
 
         source, transparent = load_source(args.source, args.background)
-        if max(source.size) < max(SIZES):
-            print(f"warning: source is {max(source.size)}px, below {max(SIZES)}px: the icon will be upscaled", file=sys.stderr)
+        if max(source.size) < SIZE:
+            print(f"warning: source is {max(source.size)}px, below {SIZE}px: the icon will be upscaled", file=sys.stderr)
         if transparent:
             print(f"warning: source has transparency, flattened on {args.background}", file=sys.stderr)
 
-        data = build_ico(make_square(source, args.padding, args.background))
-        output.write_bytes(data)
+        make_square(source, args.padding, args.background).resize((SIZE, SIZE), Image.LANCZOS).save(output, optimize=True)
     except (OSError, ValueError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
 
-    print(f"{display(output)} ({len(data)} bytes)")
+    print(f"{display(output)} ({output.stat().st_size} bytes)")
     return 0
 
 

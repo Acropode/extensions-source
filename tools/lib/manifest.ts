@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync } from "fs";
 import { posix } from "path";
+import { ID_PREFIX } from "./config";
 
 export type Manifest = Record<string, unknown>;
 
@@ -30,4 +31,26 @@ export function declaredIds(manifest: Manifest, field: string): string[] {
 
 export function isValidWebsite(value: unknown): value is string {
     return typeof value === "string" && /^https?:\/\/[^\s/]+$/.test(value);
+}
+
+export function cayeId(manifest: Manifest): string {
+    return `${ID_PREFIX}${manifest.id}`;
+}
+
+export function seanimeId(manifest: Manifest): string {
+    const override = (manifest.seanime as { id?: string } | undefined)?.id;
+    return override ?? String(manifest.id);
+}
+
+export function isValidVersion(value: unknown): value is string {
+    return typeof value === "string" && /^\d+\.\d+\.\d+$/.test(value);
+}
+
+export function languages(manifest: Manifest): string[] {
+    return declaredIds(manifest, "lang");
+}
+
+export function seanimeLang(manifest: Manifest): string {
+    const list = languages(manifest);
+    return list.length > 1 ? "ALL" : list[0]!;
 }

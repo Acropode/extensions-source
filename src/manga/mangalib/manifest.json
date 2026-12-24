@@ -2,7 +2,7 @@
     "id": "mangalib",
     "name": "MangaLib",
     "description": "MangaLib — это русскоязычная платформа сканлейта",
-    "manifestURI": "https://github.com/Acropode/extensions/releases/download/mangalib-1.1.0/mangalib.json",
+    "manifestURI": "https://github.com/Acropode/extensions/releases/download/mangalib/mangalib.json",
     "author": "Acropode",
     "version": "1.1.0",
     "type": "manga-provider",

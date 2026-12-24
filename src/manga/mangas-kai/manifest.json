@@ -2,7 +2,7 @@
     "id": "mangas-kai",
     "name": "Mangas Kaï",
     "description": "Mangas Kaï est une plateforme française de scantrad",
-    "manifestURI": "https://github.com/Acropode/extensions/releases/download/mangas-kai-1.1.0/mangas-kai.json",
+    "manifestURI": "https://github.com/Acropode/extensions/releases/download/mangas-kai/mangas-kai.json",
     "author": "Acropode",
     "version": "1.1.0",
     "type": "manga-provider",

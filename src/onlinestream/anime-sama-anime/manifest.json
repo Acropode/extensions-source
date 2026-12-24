@@ -2,7 +2,7 @@
     "id": "anime-sama-anime",
     "name": "Anime-Sama",
     "description": "Anime-Sama est une plateforme française de streaming d'anime",
-    "manifestURI": "https://github.com/Acropode/extensions/releases/download/anime-sama-anime-1.2.0/anime-sama-anime.json",
+    "manifestURI": "https://github.com/Acropode/extensions/releases/download/anime-sama-anime/anime-sama-anime.json",
     "author": "Acropode",
     "version": "1.2.0",
     "type": "onlinestream-provider",

@@ -33,14 +33,11 @@ async function releaseAssets(dir: string, manifest: Manifest, tags: string[]) {
     const cayeFile = posix.join(output, `${cayeId(manifest)}-${manifest.version}.zip`);
 
     mkdirSync(output, { recursive: true });
+    writeJson(seanimeFile, await seanimeManifest(dir, manifest));
+    writeFileSync(cayeFile, await cayeArchive(dir, manifest));
 
-    if (tags.includes(tag)) {
-        gh("release", "download", tag, "--dir", output, "--clobber");
-    } else {
-        writeJson(seanimeFile, await seanimeManifest(dir, manifest));
-        writeFileSync(cayeFile, await cayeArchive(dir, manifest));
-        gh("release", "create", tag, seanimeFile, cayeFile, "--title", `${manifest.name} ${manifest.version}`, "--notes", "");
-    }
+    if (!tags.includes(tag)) gh("release", "create", tag, "--title", String(manifest.name), "--notes", "");
+    gh("release", "upload", tag, cayeFile, seanimeFile, "--clobber");
 
     return { seanimeFile, cayeFile };
 }
@@ -75,12 +72,6 @@ async function main() {
             }
 
             const { seanimeFile, cayeFile } = await releaseAssets(dir, manifest, tags);
-            const older = new RegExp(`^${manifest.id}-\\d+\\.\\d+\\.\\d+$`);
-
-            for (const tag of tags.filter((tag) => older.test(tag) && tag !== releaseTag(manifest))) {
-                gh("release", "upload", tag, seanimeFile, "--clobber");
-            }
-
             const released = JSON.parse(readFileSync(seanimeFile, "utf-8"));
             const { id, name, description, manifestURI, author, type, language, lang, icon, website } = released;
             seanime.push({ id, name, description, manifestURI, author, type, language, lang, icon, website });
@@ -101,7 +92,7 @@ async function main() {
                 icon: iconUrl(dir),
             });
 
-            console.log(`✓ published ${releaseTag(manifest)}`);
+            console.log(`✓ published ${manifest.id} ${version}`);
         }
     }
 

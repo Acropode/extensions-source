@@ -2,7 +2,7 @@
     "id": "slashlib",
     "name": "SlashLib",
     "description": "SlashLib — это русскоязычная платформа сканлейта",
-    "manifestURI": "https://github.com/Acropode/extensions/releases/download/slashlib-1.1.0/slashlib.json",
+    "manifestURI": "https://github.com/Acropode/extensions/releases/download/slashlib/slashlib.json",
     "author": "Acropode",
     "version": "1.1.0",
     "type": "manga-provider",

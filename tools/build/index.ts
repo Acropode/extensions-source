@@ -2,11 +2,11 @@ import { mkdirSync, writeFileSync } from "fs";
 import { posix } from "path";
 import { DOMAINS, findExtensionDirs } from "../lib/domains";
 import { cayeId, readManifest } from "../lib/manifest";
-import { cayeArchive, releaseTag, seanimeManifest } from "./assets";
+import { cayeArchive, seanimeManifest } from "./assets";
 
 async function buildExtension(dir: string) {
     const manifest = readManifest(dir);
-    const output = posix.join("dist", releaseTag(manifest));
+    const output = posix.join("dist", `${manifest.id}-${manifest.version}`);
 
     mkdirSync(output, { recursive: true });
     writeFileSync(posix.join(output, `${manifest.id}.json`), JSON.stringify(await seanimeManifest(dir, manifest), null, 4) + "\n");

@@ -2,7 +2,7 @@
     "id": "mangataro",
     "name": "MangaTaro",
     "description": "MangaTaro is an English scanlation platform",
-    "manifestURI": "https://github.com/Acropode/extensions/releases/download/mangataro-1.1.0/mangataro.json",
+    "manifestURI": "https://github.com/Acropode/extensions/releases/download/mangataro/mangataro.json",
     "author": "Acropode",
     "version": "1.1.0",
     "type": "manga-provider",

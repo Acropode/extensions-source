@@ -9,7 +9,7 @@ import { buildCayeBundle, buildSeanimePayload } from "./payload";
 type CayeSettings = { permissions: string[]; siteUrlSetting?: boolean };
 
 export function releaseTag(manifest: Manifest): string {
-    return `${manifest.id}-${manifest.version}`;
+    return String(manifest.id);
 }
 
 export function releaseUrl(manifest: Manifest, file: string): string {

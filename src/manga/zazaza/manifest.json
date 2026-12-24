@@ -2,7 +2,7 @@
     "id": "zazaza",
     "name": "ZazaZa",
     "description": "ZazaZa — это русскоязычная платформа сканлейта",
-    "manifestURI": "https://github.com/Acropode/extensions/releases/download/zazaza-1.1.0/zazaza.json",
+    "manifestURI": "https://github.com/Acropode/extensions/releases/download/zazaza/zazaza.json",
     "author": "Acropode",
     "version": "1.1.0",
     "type": "manga-provider",

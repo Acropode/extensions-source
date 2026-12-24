@@ -2,7 +2,7 @@
     "id": "westmanga",
     "name": "WestManga",
     "description": "WestManga adalah situs komik terjemahan bahasa Indonesia",
-    "manifestURI": "https://github.com/Acropode/extensions/releases/download/westmanga-1.1.0/westmanga.json",
+    "manifestURI": "https://github.com/Acropode/extensions/releases/download/westmanga/westmanga.json",
     "author": "Acropode",
     "version": "1.1.0",
     "type": "manga-provider",

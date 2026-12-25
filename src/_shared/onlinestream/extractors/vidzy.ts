@@ -1,18 +1,33 @@
-import { originOf } from "../../core/url";
-import { noSources, videoSource } from "../provider-helpers";
-import { fetchDirectDownloadUrl } from "../xfs-download-form";
+import { fetchText } from "../../core/http";
+import { absUrl, queryParam, withQuery } from "../../core/url";
+import { fetchHlsSources, isPlaylist } from "../hls";
+import { noSources } from "../provider-helpers";
 
-const VIDEO_ID_RE = /(?:embed-|\/v\/\d+\/\d+\/)([a-zA-Z0-9]+)/;
+const SRC_RE = /\bSRC\s*=\s*"(https?:[^"]+)"/;
+const ESCAPED_SLASH_RE = /\\\//g;
+const SEGMENT_RE = /^(?!#)\S+/gm;
+
+function sign(url: string, src: string): string {
+    return withQuery(url, { s: queryParam(src, "s") ?? "", e: queryParam(src, "e") ?? "" });
+}
+
+async function signPlaylist(source: VideoSource, src: string): Promise<VideoSource | null> {
+    const url = sign(source.url, src);
+    const playlist = await fetchText(url);
+    if (!isPlaylist(playlist)) return null;
+
+    const signed = playlist.replace(SEGMENT_RE, (segment) => sign(absUrl(segment, url), src));
+
+    return { ...source, url: `data:application/vnd.apple.mpegurl,${encodeURIComponent(signed)}#.m3u8` };
+}
 
 export async function extractVidzy(playerUrl: string, label: string): Promise<ExtractorResult> {
-    const videoId = playerUrl.match(VIDEO_ID_RE)?.[1];
-    if (!videoId) return noSources();
+    const html = await fetchText(playerUrl);
+    const src = SRC_RE.exec(html ?? "")?.[1]?.replace(ESCAPED_SLASH_RE, "/");
+    if (!src) return noSources();
 
-    const origin = originOf(playerUrl);
-    if (!origin) return noSources();
+    const variants = await fetchHlsSources(src, {}, label);
+    const sources = await Promise.all(variants.map((variant) => signPlaylist(variant, src)));
 
-    const rawUrl = await fetchDirectDownloadUrl(`${origin}/d/${videoId}_n`, videoId, "main-button");
-    if (!rawUrl) return noSources();
-
-    return { sources: [videoSource("mp4", rawUrl, label)] };
+    return { sources: sources.filter((source): source is VideoSource => source !== null) };
 }

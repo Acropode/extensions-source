@@ -28,7 +28,7 @@ Release assets are written to `dist/`.
 
 ## Icons
 
-Requires [Pillow](https://pypi.org/project/pillow) (and [CairoSVG](https://pypi.org/project/CairoSVG) for SVG sources).
+Requires [Pillow](https://pypi.org/project/pillow) and [pyoxipng](https://pypi.org/project/pyoxipng) (+ [CairoSVG](https://pypi.org/project/CairoSVG) for SVG sources).
 
 ```bash
 python tools/dev/set-icon.py SOURCE EXTENSION [--force] [--background HEX] [--padding PERCENT]

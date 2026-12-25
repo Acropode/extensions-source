@@ -8,7 +8,7 @@ The icon is written to <extension dir>/icon.png
 The icon is always opaque: transparent pixels are flattened on --background
 (hex, white by default)
 
-Requires Pillow: pip install pillow (and cairosvg for SVG sources)
+Requires Pillow and pyoxipng: pip install pillow pyoxipng (and cairosvg for SVG sources)
 """
 
 import argparse
@@ -18,14 +18,16 @@ import sys
 from pathlib import Path
 
 try:
-    from PIL import Image, ImageOps
+    import oxipng
+    from PIL import Image, ImageChops, ImageOps, ImageStat
 except ImportError:
-    sys.exit("error: Pillow is required, install it with: pip install pillow")
+    sys.exit("error: Pillow and pyoxipng are required, install them with: pip install pillow pyoxipng")
 
 ROOT = Path(__file__).resolve().parents[2]
 ICON_NAME = "icon.png"
 SIZE = 256
 SVG_SIZE = 512
+MAX_MSE = 2.0
 
 def display(path):
     try:
@@ -83,20 +85,27 @@ def load_source(path, background):
 
 
 def make_square(image, percent, background):
-    side = max(image.size)
-    inner = side - 2 * round(side * percent / 100)
-    size = tuple(max(round(d * inner / side), 1) for d in image.size)
+    inner = SIZE - 2 * round(SIZE * percent / 100)
+    size = tuple(max(round(d * inner / max(image.size)), 1) for d in image.size)
     if size != image.size:
         image = image.resize(size, Image.Resampling.LANCZOS)
-    canvas = Image.new("RGB", (side, side), background)
-    canvas.paste(image, ((side - size[0]) // 2, (side - size[1]) // 2))
+    canvas = Image.new("RGB", (SIZE, SIZE), background)
+    canvas.paste(image, ((SIZE - size[0]) // 2, (SIZE - size[1]) // 2))
     return canvas
+
+
+def reduce_colors(image):
+    if image.getcolors(256):
+        return image
+    reduced = image.quantize(256, method=Image.Quantize.MAXCOVERAGE, kmeans=1, dither=Image.Dither.NONE)
+    error = ImageStat.Stat(ImageChops.difference(image, reduced.convert("RGB"))).rms
+    return reduced if sum(e * e for e in error) / len(error) <= MAX_MSE else image
 
 
 def encode_png(image):
     buffer = io.BytesIO()
-    image.save(buffer, "PNG", optimize=True)
-    return buffer.getvalue()
+    reduce_colors(image).save(buffer, "PNG")
+    return oxipng.optimize_from_memory(buffer.getvalue(), level=6, strip=oxipng.StripChunks.safe())
 
 
 def main():
@@ -122,7 +131,7 @@ def main():
         if transparent:
             print(f"warning: source has transparency, flattened on {args.background}", file=sys.stderr)
 
-        make_square(source, args.padding, args.background).resize((SIZE, SIZE), Image.LANCZOS).save(output, optimize=True)
+        output.write_bytes(encode_png(make_square(source, args.padding, args.background)))
     except (OSError, ValueError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1

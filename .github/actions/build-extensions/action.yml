@@ -1,5 +1,5 @@
 name: Build extensions
-description: Typecheck, bump and verify the extensions
+description: Typecheck and verify the extensions
 
 runs:
   using: composite
@@ -33,12 +33,6 @@ runs:
         else
           echo "ref=" >> "$GITHUB_OUTPUT"
         fi
-
-    - name: Bump extension versions
-      shell: bash
-      env:
-        BASE: ${{ steps.base.outputs.ref }}
-      run: npm run bump -- "$BASE"
 
     - name: Check manifests and build concerned extensions
       shell: bash

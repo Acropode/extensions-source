@@ -1,11 +1,12 @@
 import { execFileSync } from "child_process";
 import { createHash } from "crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
 import { posix } from "path";
 import { cayeArchive, iconUrl, releaseTag, releaseUrl, seanimeManifest } from "../build/assets";
 import { PUBLISHER, RELEASE_REPOSITORY, SDK } from "../lib/config";
 import { DOMAINS, findExtensionDirs } from "../lib/domains";
 import { Manifest, languages, readManifest, cayeId, seanimeId } from "../lib/manifest";
+import { nextVersion, snapshot, snapshotAt } from "../lib/version";
 
 type CayeEntry = { pluginId: string; version: string } & Record<string, unknown>;
 type SeanimeEntry = { id: string; manifestURI: string } & Record<string, unknown>;
@@ -22,24 +23,28 @@ function writeJson(file: string, value: unknown): void {
     writeFileSync(file, JSON.stringify(value, null, 4) + "\n");
 }
 
-function compareVersions(a: string, b: string): number {
-    return a.localeCompare(b, "en", { numeric: true });
+function lastSource(target: string): string | undefined {
+    const message = execFileSync("git", ["-C", target, "log", "-1", "--grep=^Source: ", "--format=%B"], { encoding: "utf-8" });
+    return message.match(/^Source: ([0-9a-f]{40})$/m)?.[1];
 }
 
-async function releaseAssets(dir: string, manifest: Manifest, tags: string[]) {
+function seanimeRelease(manifest: Manifest): string {
+    return JSON.parse(gh("release", "download", releaseTag(manifest), "--pattern", `${manifest.id}.json`, "--output", "-")).version;
+}
+
+function upload(manifest: Manifest, file: string, content: string | Uint8Array, tags: Set<string>): void {
     const tag = releaseTag(manifest);
     const output = posix.join("dist", tag);
-    const seanimeFile = posix.join(output, `${manifest.id}.json`);
-    const cayeFile = posix.join(output, `${cayeId(manifest)}-${manifest.version}.zip`);
+    const path = posix.join(output, file);
 
     mkdirSync(output, { recursive: true });
-    writeJson(seanimeFile, await seanimeManifest(dir, manifest));
-    writeFileSync(cayeFile, await cayeArchive(dir, manifest));
+    writeFileSync(path, content);
 
-    if (!tags.includes(tag)) gh("release", "create", tag, "--title", String(manifest.name), "--notes", "");
-    gh("release", "upload", tag, cayeFile, seanimeFile, "--clobber");
-
-    return { seanimeFile, cayeFile };
+    if (!tags.has(tag)) {
+        gh("release", "create", tag, "--title", String(manifest.name), "--notes", "");
+        tags.add(tag);
+    }
+    gh("release", "upload", tag, path, "--clobber");
 }
 
 async function main() {
@@ -50,54 +55,63 @@ async function main() {
     const cayeIndex = posix.join(target, "caye.json");
     const oldSeanime = readJson<SeanimeEntry[]>(seanimeIndex, []);
     const oldCaye = readJson<{ releases: CayeEntry[] }>(cayeIndex, { releases: [] }).releases;
-    const tags: string[] = JSON.parse(gh("release", "list", "--limit", "1000", "--json", "tagName")).map((release: { tagName: string }) => release.tagName);
+    const tags = new Set<string>(JSON.parse(gh("release", "list", "--limit", "1000", "--json", "tagName")).map((release: { tagName: string }) => release.tagName));
 
+    const source = lastSource(target);
+    let published = false;
     const seanime: SeanimeEntry[] = [];
     const caye: CayeEntry[] = [];
 
     for (const domain of DOMAINS) {
         for (const dir of findExtensionDirs(domain.root)) {
             const manifest = readManifest(dir);
-            const version = String(manifest.version);
-            const previous = oldCaye.find((entry) => entry.pluginId === cayeId(manifest));
-            const previousSeanime = oldSeanime.find((entry) => entry.id === seanimeId(manifest));
+            const publishedCaye = oldCaye.find((entry) => entry.pluginId === cayeId(manifest));
+            const publishedSeanime = oldSeanime.find((entry) => entry.id === seanimeId(manifest));
+            const currentSeanime = publishedSeanime ? seanimeRelease(manifest) : undefined;
+            const cayeVersion = nextVersion(publishedCaye?.version, source ? snapshotAt(source, dir, "caye") : undefined, snapshot(dir, manifest, "caye"));
+            const seanimeVersion = nextVersion(currentSeanime, source ? snapshotAt(source, dir, "seanime") : undefined, snapshot(dir, manifest, "seanime"));
 
-            if (previous && compareVersions(version, previous.version) < 0) {
-                throw new Error(`${cayeId(manifest)}: version ${version} is older than the published ${previous.version}`);
+            if (publishedSeanime && currentSeanime === seanimeVersion) {
+                seanime.push(publishedSeanime);
+            } else {
+                const released = await seanimeManifest(dir, manifest, seanimeVersion);
+                upload(manifest, `${manifest.id}.json`, JSON.stringify(released, null, 4) + "\n", tags);
+                const { id, name, description, manifestURI, author, type, language, lang, icon, website } = released;
+                seanime.push({ id, name, description, manifestURI, author, type, language, lang, icon, website });
+                published = true;
+                console.log(`✓ published ${manifest.id} ${seanimeVersion} (Seanime)`);
             }
-            if (previous && previousSeanime && previous.version === version) {
-                seanime.push(previousSeanime);
-                caye.push(previous);
-                continue;
+
+            if (publishedCaye && publishedCaye.version === cayeVersion) {
+                caye.push(publishedCaye);
+            } else {
+                const file = `${cayeId(manifest)}-${cayeVersion}.zip`;
+                const archive = await cayeArchive(dir, manifest, cayeVersion);
+                upload(manifest, file, archive, tags);
+                caye.push({
+                    pluginId: cayeId(manifest),
+                    name: manifest.name,
+                    version: cayeVersion,
+                    url: releaseUrl(manifest, file),
+                    digest: createHash("sha256").update(archive).digest("hex"),
+                    publisher: PUBLISHER,
+                    sdk: SDK,
+                    notes: manifest.description,
+                    description: manifest.description,
+                    languages: languages(manifest),
+                    tags: manifest.tags,
+                    capabilities: ["source"],
+                    icon: iconUrl(dir),
+                });
+                published = true;
+                console.log(`✓ published ${manifest.id} ${cayeVersion} (Caye)`);
             }
-
-            const { seanimeFile, cayeFile } = await releaseAssets(dir, manifest, tags);
-            const released = JSON.parse(readFileSync(seanimeFile, "utf-8"));
-            const { id, name, description, manifestURI, author, type, language, lang, icon, website } = released;
-            seanime.push({ id, name, description, manifestURI, author, type, language, lang, icon, website });
-
-            caye.push({
-                pluginId: cayeId(manifest),
-                name: manifest.name,
-                version,
-                url: releaseUrl(manifest, `${cayeId(manifest)}-${version}.zip`),
-                digest: createHash("sha256").update(readFileSync(cayeFile)).digest("hex"),
-                publisher: PUBLISHER,
-                sdk: SDK,
-                notes: manifest.description,
-                description: manifest.description,
-                languages: languages(manifest),
-                tags: manifest.tags,
-                capabilities: ["source"],
-                icon: iconUrl(dir),
-            });
-
-            console.log(`✓ published ${manifest.id} ${version}`);
         }
     }
 
     writeJson(seanimeIndex, seanime.sort((a, b) => a.id.localeCompare(b.id)));
     writeJson(cayeIndex, { publisher: PUBLISHER, releases: caye.sort((a, b) => a.pluginId.localeCompare(b.pluginId)) });
+    if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `published=${published}\n`);
 }
 
 main().catch((error) => {

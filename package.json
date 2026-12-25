@@ -8,7 +8,6 @@
         "typecheck": "tsc -b",
         "build": "tsx tools/build/index.ts",
         "check": "tsx tools/ci/check-manifests.ts",
-        "bump": "tsx tools/ci/bump-versions.ts",
         "publish:releases": "tsx tools/ci/publish.ts"
     },
     "devDependencies": {

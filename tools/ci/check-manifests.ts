@@ -3,7 +3,7 @@ import { basename, join } from "path";
 import { Script } from "vm";
 import { buildCayeBundle, buildSeanimePayload } from "../build/payload";
 import { DOMAINS, findExtensionDirs } from "../lib/domains";
-import { declaredIds, isValidVersion, isValidWebsite, languages, manifestFile, readManifest, seanimeId } from "../lib/manifest";
+import { declaredIds, isValidVersion, isValidWebsite, languages, manifestFile, readManifest, seanimeId, targetVersion } from "../lib/manifest";
 import { readRegistry } from "../lib/registry";
 
 const SEANIME_ID_RE = /^[a-zA-Z][a-zA-Z0-9-]{0,39}$/;
@@ -30,6 +30,8 @@ async function main() {
         const aliasOwners = new Map<string, string>();
 
         for (const [id, entry] of Object.entries(registry)) {
+            if (!isValidVersion(entry.version)) fail(domain.registryPath, `has entry "${id}" whose version is not a non-negative integer`);
+
             for (const alias of entry.aliases ?? []) {
                 if (typeof alias !== "string" || alias === "" || alias !== alias.toLowerCase()) {
                     fail(domain.registryPath, `has entry "${id}" with invalid alias ${JSON.stringify(alias)}`);
@@ -63,8 +65,10 @@ async function main() {
             if (languages(manifest).length === 0 || languages(manifest).some((lang) => !asString(lang))) {
                 fail(manifestPath, `is missing "lang"`);
             }
-            if (!isValidVersion(manifest.version)) {
-                fail(manifestPath, `has version "${asString(manifest.version)}" which is not a valid MAJOR.MINOR.PATCH version`);
+            for (const target of ["caye", "seanime"] as const) {
+                if (!isValidVersion(targetVersion(manifest, target))) {
+                    fail(manifestPath, `has "${target}.version" which is not a non-negative integer`);
+                }
             }
             if (!isValidWebsite(manifest.website)) {
                 fail(manifestPath, `has website "${asString(manifest.website)}" which is not a valid origin without trailing slash`);

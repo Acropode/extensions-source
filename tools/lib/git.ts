@@ -1,10 +1,10 @@
 import { execFileSync } from "child_process";
 
-export function showAt(ref: string, path: string): string | null {
+export function showAt(ref: string, file: string): string | undefined {
     try {
-        return execFileSync("git", ["show", `${ref}:${path}`], { encoding: "utf-8", stdio: ["ignore", "pipe", "ignore"] });
+        return execFileSync("git", ["show", `${ref}:${file}`], { encoding: "utf-8", stdio: ["ignore", "pipe", "ignore"] });
     } catch {
-        return null;
+        return undefined;
     }
 }
 

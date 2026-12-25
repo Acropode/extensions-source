@@ -24,14 +24,14 @@ function isManga(dir: string): boolean {
     return domainForDir(dir).root.endsWith("/manga");
 }
 
-export async function seanimeManifest(dir: string, manifest: Manifest) {
+export async function seanimeManifest(dir: string, manifest: Manifest, version: string) {
     return {
         id: seanimeId(manifest),
         name: manifest.name,
         description: manifest.description,
         manifestURI: releaseUrl(manifest, `${manifest.id}.json`),
         author: manifest.author,
-        version: manifest.version,
+        version,
         type: isManga(dir) ? "manga-provider" : "onlinestream-provider",
         language: "javascript",
         lang: seanimeLang(manifest),
@@ -43,7 +43,7 @@ export async function seanimeManifest(dir: string, manifest: Manifest) {
     };
 }
 
-export async function cayeArchive(dir: string, manifest: Manifest): Promise<Uint8Array> {
+export async function cayeArchive(dir: string, manifest: Manifest, version: string): Promise<Uint8Array> {
     const caye = manifest.caye as CayeSettings;
     const { code, map } = await buildCayeBundle(dir, manifest);
     const cayeManifest = {
@@ -51,7 +51,7 @@ export async function cayeArchive(dir: string, manifest: Manifest): Promise<Uint
         name: manifest.name,
         description: manifest.description,
         publisher: PUBLISHER,
-        version: manifest.version,
+        version,
         license: LICENSE,
         sdk: SDK,
         icon: "assets/icon.png",

@@ -1,14 +1,14 @@
 {
     "libgroup": {
-        "version": 5
+        "version": 0
     },
     "grouple": {
-        "version": 4
+        "version": 0
     },
     "fmreader": {
-        "version": 3
+        "version": 0
     },
     "mangataro": {
-        "version": 2
+        "version": 0
     }
 }

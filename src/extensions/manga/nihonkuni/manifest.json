@@ -3,7 +3,6 @@
     "name": "NihonKuni",
     "author": "Acropode",
     "lang": "ja",
-    "version": "1.1.0",
     "website": "https://nihonkuni.com",
     "description": "NihonKuniは未加工の生スキャン（raw）を提供するプラットフォームです。",
     "template": "fmreader",
@@ -12,10 +11,14 @@
         "reader"
     ],
     "caye": {
+        "version": 0,
         "permissions": [
             "http:*",
             "cache"
         ],
         "siteUrlSetting": true
+    },
+    "seanime": {
+        "version": 0
     }
 }

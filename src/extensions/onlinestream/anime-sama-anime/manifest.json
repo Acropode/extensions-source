@@ -3,7 +3,6 @@
     "name": "Anime-Sama",
     "author": "Acropode",
     "lang": "fr",
-    "version": "1.2.0",
     "website": "https://anime-sama.tv",
     "description": "Anime-Sama est une plateforme française de streaming d'anime",
     "servers": [
@@ -16,10 +15,14 @@
         "stream"
     ],
     "caye": {
+        "version": 0,
         "permissions": [
             "http:*",
             "cache"
         ],
         "siteUrlSetting": true
+    },
+    "seanime": {
+        "version": 0
     }
 }

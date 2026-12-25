@@ -1,7 +1,7 @@
 import { posix } from "path";
 import { CORE_ROOT, DOMAINS, Domain, findExtensionDirs } from "../lib/domains";
-import { changedFiles as gitChangedFiles, showAt } from "../lib/git";
-import { declaredIds, manifestFile, readManifest } from "../lib/manifest";
+import { changedFiles as gitChangedFiles } from "../lib/git";
+import { declaredIds, readManifest } from "../lib/manifest";
 import { readRegistry } from "../lib/registry";
 
 const REBUILD_ALL_FILES = ["tsconfig.json", "config/tsconfig.base.json", "package.json", "package-lock.json"];
@@ -17,12 +17,6 @@ function isSharedChange(file: string, domain: Domain): boolean {
     return !file.startsWith(`${domain.itemsDir}/`) || posix.basename(file) === "index.ts";
 }
 
-function releaseChanged(dir: string): boolean {
-    const oldManifest = JSON.parse(showAt(base!, manifestFile(dir)) ?? "{}");
-    const newManifest = readManifest(dir);
-    return oldManifest.version !== newManifest.version;
-}
-
 function concernedForDomain(domain: Domain): string[] {
     const dirs = findExtensionDirs(domain.root);
 
@@ -36,7 +30,6 @@ function concernedForDomain(domain: Domain): string[] {
     const directlyChangedDirs = changedFiles
         .filter((file) => dirs.includes(posix.dirname(file)))
         .filter((file) => ["payload.ts", "manifest.json"].includes(posix.basename(file)))
-        .filter((file) => posix.basename(file) === "payload.ts" || releaseChanged(posix.dirname(file)))
         .map((file) => posix.dirname(file));
 
     const dependentDirs =

@@ -52,42 +52,38 @@ jobs:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v7
         with:
           ref: main
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Verify extensions
         uses: ./.github/actions/build-extensions
-
-      - name: Commit bumped versions
-        uses: stefanzweifel/git-auto-commit-action@v7
-        with:
-          commit_message: "chore: bump extension versions"
-          file_pattern: "src/extensions/*/*/manifest.json"
-          commit_author: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
 
       - uses: actions/checkout@v7
         with:
           repository: Acropode/extensions
           token: ${{ secrets.EXTENSIONS_TOKEN }}
           path: published
+          fetch-depth: 0
 
       - name: Publish releases
+        id: publish
         env:
           GH_TOKEN: ${{ secrets.EXTENSIONS_TOKEN }}
         run: npm run publish:releases -- published
 
       - name: Commit marketplaces
         working-directory: published
+        env:
+          PUBLISHED: ${{ steps.publish.outputs.published }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add seanime.json caye.json
-          if ! git diff --cached --quiet; then
-            git commit -m "chore: publish extensions"
+          if [ "$PUBLISHED" = "true" ] || ! git diff --cached --quiet; then
+            git commit --allow-empty -m "chore: publish extensions" -m "Source: $(git -C "$GITHUB_WORKSPACE" rev-parse HEAD)"
             git push
           fi

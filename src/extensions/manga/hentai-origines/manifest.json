@@ -3,7 +3,6 @@
     "name": "Hentai Origines (18+)",
     "author": "Acropode",
     "lang": "fr",
-    "version": "1.1.0",
     "website": "https://hentai-origines.com",
     "description": "Hentai Origines est une plateforme française de scantrad pour adultes",
     "tags": [
@@ -12,10 +11,14 @@
         "adult"
     ],
     "caye": {
+        "version": 0,
         "permissions": [
             "http:*",
             "cache"
         ],
         "siteUrlSetting": true
+    },
+    "seanime": {
+        "version": 0
     }
 }

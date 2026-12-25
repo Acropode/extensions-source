@@ -1,21 +1,21 @@
 {
     "vidzy": {
-        "version": 2,
+        "version": 0,
         "file": "vidzy",
         "export": "extractVidzy"
     },
     "uqload": {
-        "version": 2,
+        "version": 0,
         "file": "uqload",
         "export": "extractUqload"
     },
     "vidmoly": {
-        "version": 1,
+        "version": 0,
         "file": "vidmoly",
         "export": "extractVidmoly"
     },
     "voe": {
-        "version": 1,
+        "version": 0,
         "file": "voe",
         "export": "extractVoe"
     }

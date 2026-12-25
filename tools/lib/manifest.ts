@@ -1,8 +1,9 @@
-import { readFileSync, writeFileSync } from "fs";
+import { readFileSync } from "fs";
 import { posix } from "path";
 import { ID_PREFIX } from "./config";
 
 export type Manifest = Record<string, unknown>;
+export type Target = "caye" | "seanime";
 
 export function manifestFile(dir: string): string {
     return posix.join(dir, "manifest.json");
@@ -17,10 +18,6 @@ export function readManifest(dir: string): Manifest {
     } catch (error) {
         throw new Error(`Invalid JSON in ${file}: ${error instanceof Error ? error.message : error}`);
     }
-}
-
-export function writeManifest(dir: string, manifest: Manifest): void {
-    writeFileSync(manifestFile(dir), JSON.stringify(manifest, null, 4) + "\n");
 }
 
 export function declaredIds(manifest: Manifest, field: string): string[] {
@@ -42,8 +39,12 @@ export function seanimeId(manifest: Manifest): string {
     return override ?? String(manifest.id);
 }
 
-export function isValidVersion(value: unknown): value is string {
-    return typeof value === "string" && /^\d+\.\d+\.\d+$/.test(value);
+export function targetVersion(manifest: Manifest, target: Target): unknown {
+    return (manifest[target] as { version?: unknown } | undefined)?.version;
+}
+
+export function isValidVersion(value: unknown): value is number {
+    return Number.isInteger(value) && (value as number) >= 0;
 }
 
 export function languages(manifest: Manifest): string[] {

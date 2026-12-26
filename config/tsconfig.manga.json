@@ -5,7 +5,7 @@
         "tsBuildInfoFile": "../node_modules/.cache/tsc/manga.tsbuildinfo"
     },
     "include": [
-        "../src/extensions/manga/**/payload.ts",
+        "../src/extensions/manga/**/*.ts",
         "../src/_shared/manga/**/*.ts",
         "../src/_shared/core/**/*.ts",
         "../src/_shared/caye/**/*.ts",

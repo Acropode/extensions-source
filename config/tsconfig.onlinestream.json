@@ -5,7 +5,7 @@
         "tsBuildInfoFile": "../node_modules/.cache/tsc/onlinestream.tsbuildinfo"
     },
     "include": [
-        "../src/extensions/onlinestream/**/payload.ts",
+        "../src/extensions/onlinestream/**/*.ts",
         "../src/_shared/onlinestream/**/*.ts",
         "../src/_shared/core/**/*.ts",
         "../src/_shared/caye/**/*.ts",

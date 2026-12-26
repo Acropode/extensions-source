@@ -7,6 +7,7 @@ import { relativePath, trimLeadingSlashes } from "../../../_shared/core/url";
 import { extract, hasExtractor } from "../../../_shared/onlinestream/extractors";
 import { emptyServer, noSources, resolveEpisodeServer } from "../../../_shared/onlinestream/provider-helpers";
 import { AnimeSource } from "../../../_shared/onlinestream/source";
+import type { EpisodeId, LecteursInfos, LinkEntry, SeasonLinks, SeasonPath } from "./dto";
 
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 const ANIME_META_RE = /\banime\b/i;
@@ -23,31 +24,6 @@ const PANNEAU_CALL_RE = /^[ \t]*panneauAnime\(\s*(?:"([^"]*)"|'([^']*)')\s*,\s*(
 const BLOCK_COMMENT_RE = /\/\*[\s\S]*?\*\//g;
 const EPISODE_RANGE_RE = /\[\s*[EÉ]pisodes?\s+(\d+)\s+[àa]\s+\d+\s*\]/i;
 const LANGUES_RE = /languesDispo\s*=\s*(\[[^\]]*\])/;
-
-type EpisodeId = {
-    base: string;
-    lang: string;
-    index: number;
-};
-
-type LecteursInfos = Record<string, { nom?: string }>;
-
-type SeasonLinks = {
-    lists: string[][];
-    meta: Record<string, string[]>;
-    token: string;
-};
-
-type LinkEntry = {
-    id: string;
-    lang: string;
-};
-
-type SeasonPath = {
-    base: string;
-    lang: string;
-    start: number;
-};
 
 function searchTitle(heading: Selection): string {
     let title = "";

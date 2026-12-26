@@ -7,17 +7,7 @@ import { stripDiacritics } from "../../../_shared/core/html/text";
 import { absUrl, pathOf } from "../../../_shared/core/url";
 import { matchChapterNumber, sortChapters } from "../../../_shared/manga/provider-helpers";
 import { MangaSource } from "../../../_shared/manga/source";
-
-type SearchResponse = {
-    success: boolean;
-    data: SearchResultItem[] | Record<string, never>;
-};
-
-type SearchResultItem = {
-    title: string;
-    url: string;
-    thumb?: string;
-};
+import type { SearchResponse } from "./dto";
 
 const MANGA_PATH = "manga";
 

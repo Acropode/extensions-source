@@ -6,31 +6,13 @@ import { parseJson } from "../../../_shared/core/json";
 import { extract, hasExtractor } from "../../../_shared/onlinestream/extractors";
 import { emptyServer, resolveEpisodeServer } from "../../../_shared/onlinestream/provider-helpers";
 import { AnimeSource } from "../../../_shared/onlinestream/source";
+import type { EpisodeId, EpisodesData, FilmData, MovieEpisodeId, TvEpisodeId } from "./dto";
 
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 const IGNORED_SERVERS = new Set(["premium"]);
 const NON_VERSION_KEYS = new Set(["info"]);
 
 const SEARCH_RE = /location\.href='\/(\d+)-([^']+?)\.html'(?:(?!location\.href=)[\s\S])*?<div class='search-title'>([^<]+)<\/div>/g;
-
-type MovieEpisodeId = {
-    id: string;
-    type: "movie";
-};
-
-type TvEpisodeId = {
-    id: string;
-    type: "tv";
-    num: string;
-};
-
-type EpisodeId = MovieEpisodeId | TvEpisodeId;
-
-type EpisodesData = Record<string, Record<string, Record<string, string | null>>>;
-
-type FilmData = {
-    players?: Record<string, Record<string, string>>;
-};
 
 function episodeVersions(data: EpisodesData): [string, EpisodesData[string]][] {
     return Object.entries(data).filter(([key]) => !NON_VERSION_KEYS.has(key));

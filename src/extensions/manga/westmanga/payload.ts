@@ -3,26 +3,7 @@ import { fetchJson } from "../../../_shared/core/http";
 import { absUrl, withQuery } from "../../../_shared/core/url";
 import { sortChapters } from "../../../_shared/manga/provider-helpers";
 import { MangaSource } from "../../../_shared/manga/source";
-
-type ContentsResponse = {
-    data?: { title: string; slug: string; cover?: string | null }[];
-};
-
-type ComicResponse = {
-    data?: {
-        chapters: { slug: string; number: string; updated_at: { time: number } }[];
-    };
-};
-
-type PagesResponse = {
-    data?: { images: string[] };
-};
-
-type VisitTokenResponse = {
-    status?: boolean;
-    token?: string | null;
-    expires_at: number;
-};
+import type { ComicResponse, ContentsResponse, PagesResponse, VisitTokenResponse } from "./dto";
 
 const USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36";
 

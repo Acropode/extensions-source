@@ -1,0 +1,23 @@
+{
+    "id": "animegg",
+    "name": "Animegg",
+    "author": "Acropode",
+    "lang": "en",
+    "website": "https://www.animegg.org",
+    "description": "Animegg is an English anime streaming platform",
+    "tags": [
+        "anime",
+        "stream"
+    ],
+    "caye": {
+        "version": 0,
+        "permissions": [
+            "http:*",
+            "cache"
+        ],
+        "siteUrlSetting": true
+    },
+    "seanime": {
+        "version": 0
+    }
+}

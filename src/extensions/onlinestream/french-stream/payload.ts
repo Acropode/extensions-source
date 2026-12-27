@@ -21,6 +21,8 @@ function episodeVersions(data: EpisodesData): [string, EpisodesData[string]][] {
 export class Provider extends AnimeSource {
     private readonly cacheEpisodes = createTtlCache<EpisodesData>(CACHE_TTL_MS);
 
+    private readonly cacheFilm = createTtlCache<FilmData>(CACHE_TTL_MS);
+
     protected async searchAnime(opts: { query: string }): Promise<SearchResult[]> {
         const html = await fetchForm(`${WEBSITE}/engine/ajax/search.php`, { query: opts.query, page: "1" });
         if (!html) return [];
@@ -91,7 +93,7 @@ export class Provider extends AnimeSource {
     }
 
     private async getMovieServers(episodeInfo: MovieEpisodeId): Promise<ServersMap> {
-        const json = await fetchJson<FilmData>(`${WEBSITE}/engine/ajax/film_api.php?id=${episodeInfo.id}`);
+        const json = await this.cacheFilm(episodeInfo.id, () => fetchJson<FilmData>(`${WEBSITE}/engine/ajax/film_api.php?id=${episodeInfo.id}`));
         const map: ServersMap = {};
 
         for (const [name, versions] of Object.entries(json?.players ?? {})) {

@@ -24,7 +24,7 @@ function options(dir: string, manifest: Manifest, seanime: boolean): esbuild.Bui
     const domain = domainForDir(dir);
     const modules: Record<string, VirtualModule> = { "virtual:manifest": manifestModule(manifest) };
     const servers = declaredIds(manifest, "servers");
-    if (servers.length > 0) modules["virtual:extractors-map"] = extractorsMapModule(domain, servers);
+    modules["virtual:extractors-map"] = extractorsMapModule(domain, servers);
 
     return {
         bundle: true,

@@ -6,7 +6,7 @@ export function createAnimeProvider(source: AnimeSource, servers: string[]) {
 
     return {
         getSettings(): Settings {
-            return { episodeServers: episodeServerList(servers), supportsDub: true };
+            return { episodeServers: servers.length > 0 ? episodeServerList(servers) : ["default"], supportsDub: true };
         },
 
         async search(opts: SearchOptions): Promise<SearchResult[]> {

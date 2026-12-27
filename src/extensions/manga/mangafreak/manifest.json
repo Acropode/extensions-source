@@ -1,0 +1,23 @@
+{
+    "id": "mangafreak",
+    "name": "MangaFreak",
+    "author": "Acropode",
+    "lang": "en",
+    "website": "https://ww3.mangafreak.me",
+    "description": "MangaFreak is an English scanlation platform",
+    "tags": [
+        "manga",
+        "reader"
+    ],
+    "caye": {
+        "version": 0,
+        "permissions": [
+            "http:*",
+            "cache"
+        ],
+        "siteUrlSetting": true
+    },
+    "seanime": {
+        "version": 0
+    }
+}

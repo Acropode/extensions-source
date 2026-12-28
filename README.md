@@ -6,44 +6,34 @@
 A collection of extensions for [Caye](https://usecaye.com) and [Seanime](https://seanime.app), released on [Acropode/extensions](https://github.com/Acropode/extensions).  
 To request a new extension or report a bug, please [open an issue](https://github.com/Acropode/extensions-source/issues/new).
 
-## Setup
+## Usage
 
-```bash
-git clone https://github.com/Acropode/extensions-source.git
-cd extensions-source
-npm ci
+### Caye
+
+Plugins > Browse > Add repository
+
+```text
+https://raw.githubusercontent.com/Acropode/extensions/main/caye.json
 ```
 
-## Building
+### Seanime
 
-```bash
-# Build all extensions
-npm run build
+Extensions > Marketplace > Change repository
 
-# Build specific extensions
-npm run build src/extensions/manga/mangalib src/extensions/onlinestream/french-stream
+[Community Marketplace](https://github.com/Bas1874/Seanime-Marketplace)
+
+```text
+https://raw.githubusercontent.com/Bas1874/Seanime-Marketplace/main/Marketplace/Main.json
 ```
 
-Release assets are written to `dist/`.
+Standalone repository
 
-## Icons
-
-Requires [Pillow](https://pypi.org/project/pillow) and [pyoxipng](https://pypi.org/project/pyoxipng) (+ [CairoSVG](https://pypi.org/project/CairoSVG) for SVG sources).
-
-```bash
-python tools/dev/set-icon.py SOURCE EXTENSION [--force] [--background HEX] [--padding PERCENT]
+```text
+https://raw.githubusercontent.com/Acropode/extensions/main/seanime.json
 ```
-
-| Argument | Description |
-| --- | --- |
-| `SOURCE` | Source image path (PNG, JPEG, ICO or SVG) |
-| `EXTENSION` | Extension ID or directory path |
-| `--force` | Overwrite an existing `icon.png` |
-| `--background HEX` | Color to replace transparency (6 hex digits, default `ffffff`) |
-| `--padding PERCENT` | Margin percentage per side (0 to <50, default `0`) |
 
 ## Contributing
 
-Contributions are welcome! See the [Caye documentation](http://usecaye.com/docs/plugins) and the [Seanime documentation](https://seanime.gitbook.io/seanime-extensions) to get started.
+Contributions are welcome! See the [guidelines](/CONTRIBUTING.md) to get started.
 
 [![Contributors](https://contrib.rocks/image?repo=Acropode/extensions-source)](https://github.com/Acropode/extensions-source/graphs/contributors)

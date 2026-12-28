@@ -7,12 +7,14 @@ export type Domain = {
     itemsDir: string;
     registryPath: string;
     manifestField: string;
+    cayeKind: string;
+    seanimeType?: string;
 };
 
 export const CORE_ROOT = "src/_shared/core";
 export const EXTENSIONS_ROOT = "src/extensions";
 
-function defineDomain(options: { name: string; itemsFolder: string; manifestField: string }): Domain {
+function defineDomain(options: { name: string; itemsFolder: string; manifestField: string; cayeKind: string; seanimeType?: string }): Domain {
     const sharedRoot = `src/_shared/${options.name}`;
 
     return {
@@ -21,6 +23,8 @@ function defineDomain(options: { name: string; itemsFolder: string; manifestFiel
         itemsDir: `${sharedRoot}/${options.itemsFolder}`,
         registryPath: `${sharedRoot}/registry.json`,
         manifestField: options.manifestField,
+        cayeKind: options.cayeKind,
+        seanimeType: options.seanimeType,
     };
 }
 
@@ -29,11 +33,21 @@ export const DOMAINS: Domain[] = [
         name: "onlinestream",
         itemsFolder: "extractors",
         manifestField: "servers",
+        cayeKind: "caye:video",
+        seanimeType: "onlinestream-provider",
     }),
     defineDomain({
         name: "manga",
         itemsFolder: "templates",
         manifestField: "template",
+        cayeKind: "caye.manga:chapter",
+        seanimeType: "manga-provider",
+    }),
+    defineDomain({
+        name: "lightnovel",
+        itemsFolder: "templates",
+        manifestField: "template",
+        cayeKind: "caye.light-novels:chapter",
     }),
 ];
 

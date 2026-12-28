@@ -6,7 +6,7 @@ import { domainForDir } from "../lib/domains";
 import { Manifest, languages, seanimeId, cayeId, seanimeLang } from "../lib/manifest";
 import { buildCayeBundle, buildSeanimePayload } from "./payload";
 
-type CayeSettings = { permissions: string[]; siteUrlSetting?: boolean };
+type CayeSettings = { permissions: string[]; siteUrlSetting?: boolean; connectionFields?: object[] };
 
 export function releaseTag(manifest: Manifest): string {
     return String(manifest.id);
@@ -20,10 +20,6 @@ export function iconUrl(dir: string): string {
     return `https://raw.githubusercontent.com/${SOURCE_REPOSITORY}/main/${dir}/icon.png`;
 }
 
-function isManga(dir: string): boolean {
-    return domainForDir(dir).root.endsWith("/manga");
-}
-
 export async function seanimeManifest(dir: string, manifest: Manifest, version: string) {
     return {
         id: seanimeId(manifest),
@@ -32,7 +28,7 @@ export async function seanimeManifest(dir: string, manifest: Manifest, version: 
         manifestURI: releaseUrl(manifest, `${manifest.id}.json`),
         author: manifest.author,
         version,
-        type: isManga(dir) ? "manga-provider" : "onlinestream-provider",
+        type: domainForDir(dir).seanimeType,
         language: "javascript",
         lang: seanimeLang(manifest),
         icon: iconUrl(dir),
@@ -46,6 +42,10 @@ export async function seanimeManifest(dir: string, manifest: Manifest, version: 
 export async function cayeArchive(dir: string, manifest: Manifest, version: string): Promise<Uint8Array> {
     const caye = manifest.caye as CayeSettings;
     const { code, map } = await buildCayeBundle(dir, manifest);
+    const connectionFields = [
+        ...(caye.siteUrlSetting ? [{ id: "url", label: "Site URL", kind: "url", required: false }] : []),
+        ...(caye.connectionFields ?? []),
+    ];
     const cayeManifest = {
         id: cayeId(manifest),
         name: manifest.name,
@@ -62,13 +62,13 @@ export async function cayeArchive(dir: string, manifest: Manifest, version: stri
         resourceClass: "ordinary",
         dataVersion: 1,
         permissions: caye.permissions,
-        ...(caye.siteUrlSetting ? { connectionFields: [{ id: "url", label: "Site URL", kind: "url", required: false }] } : {}),
+        ...(connectionFields.length > 0 ? { connectionFields } : {}),
         providers: [
             {
                 id: `${cayeId(manifest)}:source`,
                 name: manifest.name,
                 methods: ["source.search", "source.read", "source.list", "source.find", "source.resolve"],
-                kinds: [isManga(dir) ? "caye.manga:chapter" : "caye:video"],
+                kinds: [domainForDir(dir).cayeKind],
                 connectionScopes: ["personal", "server"],
             },
         ],

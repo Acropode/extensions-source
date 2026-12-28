@@ -6,6 +6,10 @@ declare module "virtual:manifest" {
     export function setWebsite(url: string | undefined): void;
 }
 
+declare class TextEncoder {
+    encode(input: string): Uint8Array
+}
+
 declare class URLSearchParams {
     constructor(init?: string | Record<string, string> | string[][] | URLSearchParams)
     append(name: string, value: string): void

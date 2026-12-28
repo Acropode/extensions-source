@@ -18,7 +18,7 @@ declare type SourceListResult = { installments: SourceInstallment[]; choices: Re
 declare type Handle = { url?: string; headers?: Record<string, string>; mediaType?: string; expiresAt?: string };
 declare type Source = {
     id: string;
-    origin: "artifact" | "hls" | "http" | "pages";
+    origin: "artifact" | "hls" | "http" | "pages" | "text";
     capabilities: string[];
     expiresAt?: string;
     tracks: { id: string; kind: string; language: string; label?: string }[];
@@ -78,7 +78,7 @@ declare type Selection = {
 declare type HTTPInput = { url: string; method?: string; headers?: Record<string, string>; body?: string; mode?: "handle"; noCloudflareBypass?: boolean };
 declare type HTTPOutput = { status: number; headers?: Record<string, string>; cookies?: Record<string, string>; url?: string; body?: string; handle?: Handle };
 
-declare type ProviderSource = CayeSource & { readonly capability: "video" | "pages" };
+declare type ProviderSource = CayeSource & { readonly capability: "video" | "pages" | "text" };
 
 declare const caye: {
     register(id: string, provider: { source: CayeSource }): void;
@@ -90,4 +90,6 @@ declare const caye: {
     };
     sleep(milliseconds: number): Promise<void>;
     asset(path: string): Promise<Handle>;
+    stage(input: { id?: string; data?: string; mediaType?: string; final?: boolean }): Promise<{ id: string; handle?: Handle }>;
+    encoding: { base64: { encode(data: Uint8Array): string } };
 };

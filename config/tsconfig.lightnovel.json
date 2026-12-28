@@ -1,0 +1,13 @@
+{
+    "extends": "./tsconfig.base.json",
+    "compilerOptions": {
+        "rootDir": "..",
+        "tsBuildInfoFile": "../node_modules/.cache/tsc/lightnovel.tsbuildinfo"
+    },
+    "include": [
+        "../src/extensions/lightnovel/**/*.ts",
+        "../src/_shared/lightnovel/**/*.ts",
+        "../src/_shared/core/**/*.ts",
+        "../src/_shared/caye/**/*.ts"
+    ]
+}

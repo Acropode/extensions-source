@@ -9,6 +9,7 @@
     ],
     "references": [
         { "path": "./config/tsconfig.onlinestream.json" },
-        { "path": "./config/tsconfig.manga.json" }
+        { "path": "./config/tsconfig.manga.json" },
+        { "path": "./config/tsconfig.lightnovel.json" }
     ]
 }

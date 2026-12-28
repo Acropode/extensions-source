@@ -13,7 +13,7 @@ function withoutExtra<T extends { extra?: unknown }>({ extra, ...item }: T): Omi
 const EMPTY_INPUT_ID = "check";
 
 function emptyInputRecord(source: ProviderSource): SourceRecord {
-    const type = source.capability === "video" ? "video" : "manga";
+    const type = { video: "video", pages: "manga", text: "novel" }[source.capability];
 
     return { ref: { providerId: PROVIDER_ID, type, nativeId: EMPTY_INPUT_ID }, name: EMPTY_INPUT_ID };
 }

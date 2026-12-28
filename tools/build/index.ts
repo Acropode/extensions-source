@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from "fs";
 import { posix } from "path";
-import { DOMAINS, findExtensionDirs } from "../lib/domains";
+import { DOMAINS, domainForDir, findExtensionDirs } from "../lib/domains";
 import { cayeId, readManifest } from "../lib/manifest";
 import { localVersion } from "../lib/version";
 import { cayeArchive, seanimeManifest } from "./assets";
@@ -9,10 +9,12 @@ async function buildExtension(dir: string) {
     const manifest = readManifest(dir);
     const output = posix.join("dist", String(manifest.id));
     const cayeVersion = localVersion(dir, "caye");
-    const seanimeVersion = localVersion(dir, "seanime");
 
     mkdirSync(output, { recursive: true });
-    writeFileSync(posix.join(output, `${manifest.id}.json`), JSON.stringify(await seanimeManifest(dir, manifest, seanimeVersion), null, 4) + "\n");
+    if (domainForDir(dir).seanimeType) {
+        const released = await seanimeManifest(dir, manifest, localVersion(dir, "seanime"));
+        writeFileSync(posix.join(output, `${manifest.id}.json`), JSON.stringify(released, null, 4) + "\n");
+    }
     writeFileSync(posix.join(output, `${cayeId(manifest)}-${cayeVersion}.zip`), await cayeArchive(dir, manifest, cayeVersion));
 
     console.log(`✓ built ${dir}`);

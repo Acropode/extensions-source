@@ -54,10 +54,14 @@ async function main() {
             if (ids.has(String(manifest.id))) fail(manifestPath, `reuses id "${asString(manifest.id)}"`);
             ids.add(String(manifest.id));
 
-            const id = seanimeId(manifest);
-            if (!SEANIME_ID_RE.test(id)) fail(manifestPath, `has invalid Seanime id "${id}"`);
-            if (seanimeIds.has(id)) fail(manifestPath, `reuses Seanime id "${id}"`);
-            seanimeIds.add(id);
+            const seanime = domain.seanimeType !== undefined;
+
+            if (seanime) {
+                const id = seanimeId(manifest);
+                if (!SEANIME_ID_RE.test(id)) fail(manifestPath, `has invalid Seanime id "${id}"`);
+                if (seanimeIds.has(id)) fail(manifestPath, `reuses Seanime id "${id}"`);
+                seanimeIds.add(id);
+            }
 
             for (const field of ["name", "author", "description"]) {
                 if (!asString(manifest[field])) fail(manifestPath, `is missing "${field}"`);
@@ -65,7 +69,7 @@ async function main() {
             if (languages(manifest).length === 0 || languages(manifest).some((lang) => !asString(lang))) {
                 fail(manifestPath, `is missing "lang"`);
             }
-            for (const target of ["caye", "seanime"] as const) {
+            for (const target of seanime ? (["caye", "seanime"] as const) : (["caye"] as const)) {
                 if (!isValidVersion(targetVersion(manifest, target))) {
                     fail(manifestPath, `has "${target}.version" which is not a non-negative integer`);
                 }
@@ -82,7 +86,7 @@ async function main() {
             if (concerned && !concerned.has(dir)) continue;
 
             try {
-                new Script(await buildSeanimePayload(dir, manifest), { filename: manifestPath });
+                if (seanime) new Script(await buildSeanimePayload(dir, manifest), { filename: manifestPath });
                 await buildCayeBundle(dir, manifest);
             } catch (error) {
                 fail(manifestPath, `cannot be built: ${error instanceof Error ? error.message : error}`);

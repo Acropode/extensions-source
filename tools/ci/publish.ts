@@ -66,20 +66,23 @@ async function main() {
         for (const dir of findExtensionDirs(domain.root)) {
             const manifest = readManifest(dir);
             const publishedCaye = oldCaye.find((entry) => entry.pluginId === cayeId(manifest));
-            const publishedSeanime = oldSeanime.find((entry) => entry.id === seanimeId(manifest));
-            const currentSeanime = publishedSeanime ? seanimeRelease(manifest) : undefined;
             const cayeVersion = nextVersion(publishedCaye?.version, source ? snapshotAt(source, dir, "caye") : undefined, snapshot(dir, manifest, "caye"));
-            const seanimeVersion = nextVersion(currentSeanime, source ? snapshotAt(source, dir, "seanime") : undefined, snapshot(dir, manifest, "seanime"));
 
-            if (publishedSeanime && currentSeanime === seanimeVersion) {
-                seanime.push(publishedSeanime);
-            } else {
-                const released = await seanimeManifest(dir, manifest, seanimeVersion);
-                upload(manifest, `${manifest.id}.json`, JSON.stringify(released, null, 4) + "\n", tags);
-                const { id, name, description, manifestURI, author, type, language, lang, icon, website } = released;
-                seanime.push({ id, name, description, manifestURI, author, type, language, lang, icon, website });
-                published = true;
-                console.log(`✓ published ${manifest.id} ${seanimeVersion} (Seanime)`);
+            if (domain.seanimeType) {
+                const publishedSeanime = oldSeanime.find((entry) => entry.id === seanimeId(manifest));
+                const currentSeanime = publishedSeanime ? seanimeRelease(manifest) : undefined;
+                const seanimeVersion = nextVersion(currentSeanime, source ? snapshotAt(source, dir, "seanime") : undefined, snapshot(dir, manifest, "seanime"));
+
+                if (publishedSeanime && currentSeanime === seanimeVersion) {
+                    seanime.push(publishedSeanime);
+                } else {
+                    const released = await seanimeManifest(dir, manifest, seanimeVersion);
+                    upload(manifest, `${manifest.id}.json`, JSON.stringify(released, null, 4) + "\n", tags);
+                    const { id, name, description, manifestURI, author, type, language, lang, icon, website } = released;
+                    seanime.push({ id, name, description, manifestURI, author, type, language, lang, icon, website });
+                    published = true;
+                    console.log(`✓ published ${manifest.id} ${seanimeVersion} (Seanime)`);
+                }
             }
 
             if (publishedCaye && publishedCaye.version === cayeVersion) {

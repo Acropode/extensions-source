@@ -1,0 +1,20 @@
+{
+    "id": "novelfrance",
+    "name": "NovelFrance",
+    "author": "Acropode",
+    "lang": "fr",
+    "website": "https://novelfrance.fr",
+    "description": "NovelFrance est une plateforme française de light novel",
+    "tags": [
+        "light-novel",
+        "reader"
+    ],
+    "caye": {
+        "version": 0,
+        "permissions": [
+            "http:*",
+            "cache"
+        ],
+        "siteUrlSetting": true
+    }
+}

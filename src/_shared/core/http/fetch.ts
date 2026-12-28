@@ -81,6 +81,13 @@ export async function fetchJson<T>(url: string, options?: RequestOptions): Promi
     return text === null ? null : parseJson<T>(text);
 }
 
+export async function requireJson<T>(url: string, options?: RequestOptions): Promise<T> {
+    const json = await fetchJson<T>(url, options);
+    if (!json) throw { code: "unavailable", message: `Could not load JSON from ${url}` };
+
+    return json;
+}
+
 export function fetchForm(url: string, fields: Record<string, string>, headers: Record<string, string> = {}): Promise<string | null> {
     return fetchText(url, {
         method: "POST",

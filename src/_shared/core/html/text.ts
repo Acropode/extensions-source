@@ -2,9 +2,16 @@ const WHITESPACE_RE = /\s+/g;
 const DIACRITICS_RE = /[\u0300-\u036f]+/g;
 const LEADING_SPACE_RE = /^\s+/;
 const TRAILING_SPACE_RE = /\s+$/;
+const ENCODED_TAG_RE = /&lt;(\/?)([a-z][a-z\d]*)&gt;/gi;
 
 export function decodeEntities(text: string): string {
     return caye.html.unescape(text);
+}
+
+export function encodeEntities(text: string, keptTags: string[] = []): string {
+    return caye.html.escape(text).replace(ENCODED_TAG_RE, (match: string, slash: string, tag: string) =>
+        keptTags.includes(tag.toLowerCase()) ? `<${slash}${tag}>` : match,
+    );
 }
 
 export function normalizeText(text: string): string {

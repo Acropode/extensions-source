@@ -25,14 +25,17 @@ async function stageText(text: string): Promise<Handle> {
 export abstract class LightNovelSource implements ProviderSource {
     readonly capability = "text";
 
-    protected abstract searchNovels(query: string): Promise<NovelResult[]>;
+    protected abstract searchNovels(query: string): Promise<NovelResult[] | null>;
 
-    protected abstract findChapters(context: Context, id: string): Promise<NovelChapter[]>;
+    protected abstract findChapters(context: Context, id: string): Promise<NovelChapter[] | null>;
 
     protected abstract findChapterText(id: string): Promise<string>;
 
     async search(_context: Context, query: Query): Promise<SourceRecords> {
-        return rememberNames(toRecords("novel", await this.searchNovels(query.q?.trim() ?? "")));
+        const results = await this.searchNovels(query.q?.trim() ?? "");
+        if (!results) throw { code: "unavailable", message: "Source is unavailable." };
+
+        return rememberNames(toRecords("novel", results));
     }
 
     read(_context: Context, ref: Ref): Promise<SourceRecord> {
@@ -41,6 +44,7 @@ export abstract class LightNovelSource implements ProviderSource {
 
     async list(context: Context, ref: Ref): Promise<SourceListResult> {
         const chapters = await this.findChapters(context, ref.nativeId);
+        if (!chapters) throw { code: "unavailable", message: "Novel not found." };
 
         return {
             installments: chapters.map(({ id, url, title, number }) => ({ ref: toRef("chapter", id), number, name: title, extra: { url } })),

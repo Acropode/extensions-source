@@ -1,0 +1,21 @@
+{
+    "id": "rulate",
+    "name": "Rulate",
+    "author": "Acropode",
+    "lang": "ru",
+    "website": "https://tl.rulate.ru",
+    "description": "Rulate — это русскоязычная платформа ранобэ",
+    "template": "rulate",
+    "tags": [
+        "light-novel",
+        "reader"
+    ],
+    "caye": {
+        "version": 0,
+        "permissions": [
+            "http:*",
+            "cache"
+        ],
+        "siteUrlSetting": true
+    }
+}

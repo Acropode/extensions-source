@@ -1,0 +1,22 @@
+{
+    "id": "erolate",
+    "name": "Erolate",
+    "author": "Acropode",
+    "lang": "ru",
+    "website": "https://erolate.org",
+    "description": "Erolate — это русскоязычная платформа ранобэ",
+    "template": "rulate",
+    "tags": [
+        "light-novel",
+        "reader",
+        "adult"
+    ],
+    "caye": {
+        "version": 0,
+        "permissions": [
+            "http:*",
+            "cache"
+        ],
+        "siteUrlSetting": true
+    }
+}

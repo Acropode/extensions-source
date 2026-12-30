@@ -1,0 +1,21 @@
+{
+    "id": "bllate",
+    "name": "Bllate",
+    "author": "Acropode",
+    "lang": "ru",
+    "website": "https://bllate.org",
+    "description": "Bllate — это русскоязычная платформа ранобэ",
+    "template": "rulate",
+    "tags": [
+        "light-novel",
+        "reader"
+    ],
+    "caye": {
+        "version": 0,
+        "permissions": [
+            "http:*",
+            "cache"
+        ],
+        "siteUrlSetting": true
+    }
+}

@@ -1,0 +1,23 @@
+{
+    "id": "komiku",
+    "name": "Komiku",
+    "author": "Acropode",
+    "lang": "id",
+    "website": "https://komiku.to",
+    "description": "Komiku adalah situs komik terjemahan bahasa Indonesia",
+    "tags": [
+        "manga",
+        "reader"
+    ],
+    "caye": {
+        "version": 0,
+        "permissions": [
+            "http:*",
+            "cache"
+        ],
+        "siteUrlSetting": true
+    },
+    "seanime": {
+        "version": 0
+    }
+}

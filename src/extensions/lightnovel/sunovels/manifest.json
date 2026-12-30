@@ -1,0 +1,20 @@
+{
+    "id": "sunovels",
+    "name": "Sunovels",
+    "author": "Acropode",
+    "lang": "ar",
+    "website": "https://sunovels.com",
+    "description": "شمس الروايات منصة عربية للروايات المترجمة",
+    "tags": [
+        "light-novel",
+        "reader"
+    ],
+    "caye": {
+        "version": 0,
+        "permissions": [
+            "http:*",
+            "cache"
+        ],
+        "siteUrlSetting": true
+    }
+}

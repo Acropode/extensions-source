@@ -91,5 +91,11 @@ declare const caye: {
     sleep(milliseconds: number): Promise<void>;
     asset(path: string): Promise<Handle>;
     stage(input: { id?: string; data?: string; mediaType?: string; final?: boolean }): Promise<{ id: string; handle?: Handle }>;
-    encoding: { base64: { encode(data: Uint8Array): string } };
+    encoding: {
+        base64: { encode(data: Uint8Array): string; decode(text: string): Uint8Array };
+        utf8: { decode(data: Uint8Array): string };
+    };
+    crypto: {
+        decrypt(options: { algorithm: "aes-gcm"; key: Uint8Array; nonce: Uint8Array; aad: string; data: Uint8Array }): Uint8Array;
+    };
 };

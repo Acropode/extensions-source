@@ -104,7 +104,7 @@ export class Provider extends LightNovelSource {
         const path = withQuery("novels", {
             page: "1",
             limit: String(SEARCH_LIMIT),
-            ...(query ? { q: query } : { order: "views", direction: "desc" }),
+            q: query,
         });
         const { status, data } = await requestApi<NovelListResponse>(path);
         if (status === 404) return [];

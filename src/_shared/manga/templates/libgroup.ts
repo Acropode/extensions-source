@@ -64,7 +64,7 @@ export abstract class LibGroup extends MangaSource {
         const url = withQuery(`${this.apiUrl}/api/manga`, {
             page: "1",
             "site_id[]": String(this.siteId),
-            ...(opts.query ? { q: opts.query } : {}),
+            q: opts.query,
         });
 
         const json = await this.fetchApi<MangasPage>(url);

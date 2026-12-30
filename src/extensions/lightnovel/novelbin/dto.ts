@@ -1,4 +1,4 @@
-export type ListNovel = {
+type ListNovel = {
     title: string;
     slug: string;
 };

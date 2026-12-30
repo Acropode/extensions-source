@@ -47,7 +47,7 @@ export abstract class GroupLe extends MangaSource {
         const url = withQuery(`${WEBSITE}/api/catalog/search`, {
             offset: "0",
             sortType: "RATING",
-            ...(opts.query ? { q: opts.query } : {}),
+            q: opts.query,
         });
 
         const json = await fetchJson<SearchResponse>(url, { headers: this.apiHeaders() });

@@ -25,7 +25,6 @@ type ChapterTextResponse = {
 
 const API_KEY = "fpoiKLUues81werht039";
 const SEARCH_LIMIT = 40;
-const RATING_SORT = "6";
 const HEADERS = { "User-Agent": "RuLateApp Android" };
 
 function fetchApi<T>(endpoint: string, params: Record<string, string>): Promise<T> {
@@ -35,7 +34,7 @@ function fetchApi<T>(endpoint: string, params: Record<string, string>): Promise<
 export abstract class Rulate extends LightNovelSource {
     protected async searchNovels(query: string): Promise<NovelResult[]> {
         const json = await fetchApi<SearchResponse>("searchBooks", {
-            ...(query ? { t: query } : { sort: RATING_SORT }),
+            t: query,
             limit: String(SEARCH_LIMIT),
             page: "1",
         });

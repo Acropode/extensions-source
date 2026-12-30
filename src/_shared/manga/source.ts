@@ -11,6 +11,8 @@ export abstract class MangaSource implements ProviderSource {
     protected abstract findChapterPages(id: string): Promise<ChapterPage[]>;
 
     async search(_context: Context, query: Query): Promise<SourceRecords> {
+        if (!query.q?.trim()) return toRecords("manga", []);
+
         return rememberNames(toRecords("manga", await this.searchManga({ query: query.q ?? "" })));
     }
 

@@ -32,7 +32,10 @@ export abstract class LightNovelSource implements ProviderSource {
     protected abstract findChapterText(id: string): Promise<string>;
 
     async search(_context: Context, query: Query): Promise<SourceRecords> {
-        const results = await this.searchNovels(query.q?.trim() ?? "");
+        const term = query.q?.trim();
+        if (!term) return toRecords("novel", []);
+
+        const results = await this.searchNovels(term);
         if (!results) throw { code: "unavailable", message: "Source is unavailable." };
 
         return rememberNames(toRecords("novel", results));

@@ -15,7 +15,7 @@ export class Provider extends MangaSource {
             page: "1",
             per_page: "20",
             type: "Comic",
-            ...(opts.query ? { q: opts.query } : {}),
+            q: opts.query,
         });
 
         const json = await this.fetchApi<ContentsResponse>(url);

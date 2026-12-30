@@ -13,7 +13,7 @@ const INLINE_TAGS = ["i", "em", "b", "strong", "u"];
 export class Provider extends LightNovelSource {
     protected async searchNovels(query: string): Promise<NovelResult[]> {
         const url = withQuery(`${WEBSITE}/api/search`, {
-            ...(query ? { q: query } : {}),
+            q: query,
             skip: "0",
             take: String(SEARCH_LIMIT),
         });

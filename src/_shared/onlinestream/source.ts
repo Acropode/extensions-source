@@ -29,6 +29,8 @@ export abstract class AnimeSource implements ProviderSource {
     protected abstract findEpisodeServer(episode: EpisodeDetails, server: string): Promise<EpisodeServer>;
 
     async search(_context: Context, query: Query): Promise<SourceRecords> {
+        if (!query.q?.trim()) return toRecords("video", []);
+
         return rememberNames(toRecords("video", await this.searchAnime({ query: query.q ?? "" })));
     }
 

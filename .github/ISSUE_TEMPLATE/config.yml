@@ -1,0 +1,14 @@
+blank_issues_enabled: false
+contact_links:
+
+  - name: Extension list
+    url: https://acropode.github.io
+    about: List available extensions with download links
+
+  - name: Caye troubleshooting
+    url: https://usecaye.com/docs/troubleshooting
+    about: Troubleshooting guide for Caye
+
+  - name: Seanime troubleshooting
+    url: https://seanime.app/docs/logs
+    about: Troubleshooting guide for Seanime

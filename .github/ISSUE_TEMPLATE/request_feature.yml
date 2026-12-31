@@ -1,0 +1,50 @@
+name: Feature request
+description: Suggest an improvement for an existing source
+labels: [Enhancement]
+body:
+
+  - type: input
+    id: name
+    attributes:
+      label: Source name
+      placeholder: ExtName 2.1.6
+    validations:
+      required: true
+
+  - type: input
+    id: language
+    attributes:
+      label: Source language
+      placeholder: English
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Describe your suggested feature
+    validations:
+      required: true
+
+  - type: textarea
+    id: other-details
+    attributes:
+      label: Other details
+      placeholder: Additional details and attachments.
+
+  - type: checkboxes
+    id: acknowledgements
+    attributes:
+      label: Acknowledgements
+      description: Your issue will be closed if these requirements are not met.
+      options:
+        - label: I have searched [existing issues](https://github.com/Acropode/extensions-source/issues) and confirmed this is not a duplicate.
+          required: true
+        - label: I have written a clear and descriptive title.
+          required: true
+        - label: I have updated the extension to the latest version.
+          required: true
+        - label: I have updated the app to the latest version.
+          required: true
+        - label: I have confirmed this is not an issue with the app itself.
+          required: true

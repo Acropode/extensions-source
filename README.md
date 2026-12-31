@@ -4,7 +4,7 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/Acropode/extensions-source/build.yml?labelColor=182a44)](https://github.com/Acropode/extensions-source/actions/workflows/build.yml)
 
 A collection of extensions for [Caye](https://usecaye.com) and [Seanime](https://seanime.app), released on [Acropode/extensions](https://github.com/Acropode/extensions).  
-To request a new extension or report a bug, please [open an issue](https://github.com/Acropode/extensions-source/issues/new).
+To request a new extension or report a bug, please [open an issue](https://github.com/Acropode/extensions-source/issues/new/choose).
 
 ## Usage
 

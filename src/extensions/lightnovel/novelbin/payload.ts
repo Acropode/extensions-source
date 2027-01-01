@@ -27,12 +27,12 @@ async function loadIndex(): Promise<string | null> {
 export class Provider extends LightNovelSource {
     private readonly index = createTtlCache<string>(INDEX_TTL_MS);
 
-    protected async searchNovels(query: string): Promise<NovelResult[] | null> {
+    protected async searchTitles(query: string): Promise<SearchResult[] | null> {
         const index = await this.index("search", loadIndex);
         if (!index) return null;
 
         const term = query.toLowerCase();
-        const results: NovelResult[] = [];
+        const results: SearchResult[] = [];
 
         for (const [json] of index.matchAll(ENTRY_RE)) {
             const entry = parseJson<SearchEntry>(json);
@@ -43,7 +43,7 @@ export class Provider extends LightNovelSource {
         return results;
     }
 
-    protected async findChapters(_context: Context, id: string): Promise<NovelChapter[] | null> {
+    protected async findInstallments(id: string): Promise<NovelChapter[] | null> {
         const novel = await fetchFile<NovelDetail>(`novel/${id}.json`);
         if (!novel) return null;
 

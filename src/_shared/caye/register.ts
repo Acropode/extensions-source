@@ -1,4 +1,5 @@
 import { PROVIDER_ID, setWebsite } from "virtual:manifest";
+import { readRecord } from "../core/source";
 
 function use(context: Context): Context {
     setWebsite(context.config?.url);
@@ -13,15 +14,13 @@ function withoutExtra<T extends { extra?: unknown }>({ extra, ...item }: T): Omi
 const EMPTY_INPUT_ID = "check";
 
 function emptyInputRecord(source: ProviderSource): SourceRecord {
-    const type = { video: "video", pages: "manga", text: "novel" }[source.capability];
-
-    return { ref: { providerId: PROVIDER_ID, type, nativeId: EMPTY_INPUT_ID }, name: EMPTY_INPUT_ID };
+    return { ref: { providerId: PROVIDER_ID, type: source.delivery.type, nativeId: EMPTY_INPUT_ID }, name: EMPTY_INPUT_ID };
 }
 
 async function emptyInputSource(source: ProviderSource, sourceId: string): Promise<Source> {
     const handle = await caye.asset("assets/icon.png");
 
-    return { id: sourceId, origin: "artifact", capabilities: [source.capability], expiresAt: handle.expiresAt, tracks: [], ranges: [], handle };
+    return { id: sourceId, origin: "artifact", capabilities: [source.delivery.capability], expiresAt: handle.expiresAt, tracks: [], ranges: [], handle };
 }
 
 export function register(source: ProviderSource): void {
@@ -33,8 +32,8 @@ export function register(source: ProviderSource): void {
 
                 return { ...result, items: items.map(withoutExtra) };
             },
-            async read(context, ref) {
-                return ref.nativeId ? source.read(use(context), ref) : emptyInputRecord(source);
+            async read(_context, ref) {
+                return ref.nativeId ? readRecord(ref) : emptyInputRecord(source);
             },
             async list(context, ref) {
                 if (!ref.nativeId) return { installments: [], choices: {} };
@@ -43,12 +42,10 @@ export function register(source: ProviderSource): void {
                 return { ...result, installments: result.installments.map(withoutExtra) };
             },
             async find(context, ref) {
-                return ref.nativeId ? source.find(use(context), ref) : { items: [], state: "complete" };
+                return ref.nativeId ? source.delivery.find(use(context), ref) : { items: [], state: "complete" };
             },
             async resolve(context, input) {
-                use(context);
-
-                return input.ref?.nativeId ? source.resolve(context, input) : emptyInputSource(source, input.sourceId || EMPTY_INPUT_ID);
+                return input.ref?.nativeId ? source.delivery.resolve(use(context), input) : emptyInputSource(source, input.sourceId || EMPTY_INPUT_ID);
             },
         },
     });

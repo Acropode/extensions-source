@@ -1,7 +1,7 @@
 import { WEBSITE } from "virtual:manifest";
 import { fetchJson } from "../../../_shared/core/http";
 import { absUrl, withQuery } from "../../../_shared/core/url";
-import { sortChapters } from "../../../_shared/manga/provider-helpers";
+import { sortChapters } from "../../../_shared/core/chapters";
 import { MangaSource } from "../../../_shared/manga/source";
 import type { ChapterListResponse, ComicListResponse, PageListResponse } from "./dto";
 
@@ -12,10 +12,8 @@ export class Provider extends MangaSource {
         return `${WEBSITE}/api`;
     }
 
-    protected async searchManga(opts: QueryOptions): Promise<SearchResult[]> {
-        if (!opts.query) return [];
-
-        const url = withQuery(`${this.apiUrl}/search`, { q: opts.query, page: "1" });
+    protected async searchTitles(query: string): Promise<SearchResult[]> {
+        const url = withQuery(`${this.apiUrl}/search`, { q: query, page: "1" });
         const json = await fetchJson<ComicListResponse>(url);
 
         return (json?.items ?? []).map((comic) => {
@@ -30,7 +28,7 @@ export class Provider extends MangaSource {
         });
     }
 
-    protected async findChapters(id: string): Promise<ChapterDetails[]> {
+    protected async findInstallments(id: string): Promise<ChapterDetails[]> {
         const json = await fetchJson<ChapterListResponse>(`${this.apiUrl}/comics/${id}/chapters`);
 
         return sortChapters(

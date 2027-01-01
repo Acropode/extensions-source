@@ -1,20 +1,19 @@
 import { posix } from "path";
-import { CORE_ROOT, DOMAINS, Domain, findExtensionDirs } from "../lib/domains";
+import { CORE_ROOT, DOMAINS, Domain, EXTRACTORS_DIR, EXTRACTORS_REGISTRY, TEMPLATES_DIR, TEMPLATES_REGISTRY, findExtensionDirs } from "../lib/domains";
 import { changedFiles as gitChangedFiles } from "../lib/git";
-import { declaredIds, readManifest } from "../lib/manifest";
+import { declaredItems, readManifest } from "../lib/manifest";
 import { readRegistry } from "../lib/registry";
 
-const REBUILD_ALL_FILES = ["tsconfig.json", "config/tsconfig.base.json", "package.json", "package-lock.json"];
-const REBUILD_ALL_PREFIXES = ["tools/build/", "tools/lib/", "src/_shared/caye/", "src/_shared/seanime/"];
+const REBUILD_ALL_FILES = ["tsconfig.json", "src/tsconfig.json", "package.json", "package-lock.json", TEMPLATES_REGISTRY];
+const REBUILD_ALL_PREFIXES = ["tools/build/", "tools/lib/", `${CORE_ROOT}/`, "src/_shared/caye/", "src/_shared/seanime/"];
 
 const base = process.argv[2];
 const changedFiles = base ? gitChangedFiles(base) : [];
 
 function isSharedChange(file: string, domain: Domain): boolean {
-    if (file.startsWith(`${CORE_ROOT}/`)) return true;
     if (!file.startsWith(`${domain.sharedRoot}/`)) return false;
 
-    return !file.startsWith(`${domain.itemsDir}/`) || posix.basename(file) === "index.ts";
+    return !file.startsWith(`${EXTRACTORS_DIR}/`) || posix.basename(file) === "index.ts";
 }
 
 function concernedForDomain(domain: Domain): string[] {
@@ -22,22 +21,17 @@ function concernedForDomain(domain: Domain): string[] {
 
     if (changedFiles.some((file) => isSharedChange(file, domain))) return dirs;
 
-    const registry = readRegistry(domain);
-    const changedItems = Object.entries(registry)
-        .filter(([id, entry]) => changedFiles.includes(`${domain.itemsDir}/${entry.file ?? id}.ts`))
+    const changedTemplates = Object.keys(readRegistry(TEMPLATES_REGISTRY)).filter((id) =>
+        changedFiles.some((file) => file === `${TEMPLATES_DIR}/${id}.ts` || file.startsWith(`${TEMPLATES_DIR}/${id}/`)),
+    );
+    const changedExtractors = Object.entries(readRegistry(EXTRACTORS_REGISTRY))
+        .filter(([, entry]) => changedFiles.includes(`${EXTRACTORS_DIR}/${entry.file}.ts`))
         .map(([id]) => id);
+    const changedItems = [...changedTemplates, ...changedExtractors];
 
-    const directlyChangedDirs = changedFiles
-        .filter((file) => dirs.includes(posix.dirname(file)))
-        .filter((file) => ["payload.ts", "manifest.json"].includes(posix.basename(file)))
-        .map((file) => posix.dirname(file));
-
-    const dependentDirs =
-        changedItems.length === 0
-            ? []
-            : dirs.filter((dir) => declaredIds(readManifest(dir), domain.manifestField).some((id) => changedItems.includes(id)));
-
-    return [...directlyChangedDirs, ...dependentDirs];
+    return dirs.filter(
+        (dir) => changedFiles.some((file) => file.startsWith(`${dir}/`)) || declaredItems(readManifest(dir)).some((id) => changedItems.includes(id)),
+    );
 }
 
 function concernedDirs(): string[] {

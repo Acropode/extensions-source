@@ -3,7 +3,7 @@ import { createTtlCache } from "../../../_shared/core/cache";
 import { fetchJson } from "../../../_shared/core/http";
 import { stripDiacritics } from "../../../_shared/core/html/text";
 import { absUrl } from "../../../_shared/core/url";
-import { matchChapterNumber, sortChapters } from "../../../_shared/manga/provider-helpers";
+import { matchChapterNumber, sortChapters } from "../../../_shared/core/chapters";
 import { MangaSource } from "../../../_shared/manga/source";
 import type { Catalogue, CatalogueEntry, CatalogueResponse, ReaderResponse, Series, SeriesResponse } from "./dto";
 
@@ -69,16 +69,16 @@ function matchRank(series: Series, query: string): number {
 export class Provider extends MangaSource {
     private readonly cache = createTtlCache<Catalogue>(CACHE_TTL_MS);
 
-    protected async searchManga(opts: QueryOptions): Promise<SearchResult[]> {
+    protected async searchTitles(query: string): Promise<SearchResult[]> {
         const catalogue = await this.cache("catalogue", loadCatalogue);
         if (!catalogue) return [];
 
-        const words = searchKey(opts.query).split(SPACES_RE).filter(Boolean);
-        const query = words.join(" ");
+        const words = searchKey(query).split(SPACES_RE).filter(Boolean);
+        const phrase = words.join(" ");
 
         return catalogue.series
             .filter((series) => words.every((word) => series.key.includes(word)))
-            .sort((a, b) => matchRank(a, query) - matchRank(b, query) || b.weekViews - a.weekViews || b.views - a.views)
+            .sort((a, b) => matchRank(a, phrase) - matchRank(b, phrase) || b.weekViews - a.weekViews || b.views - a.views)
             .slice(0, SEARCH_LIMIT)
             .map((series) => ({
                 id: series.slug,
@@ -88,7 +88,7 @@ export class Provider extends MangaSource {
             }));
     }
 
-    protected async findChapters(id: string): Promise<ChapterDetails[]> {
+    protected async findInstallments(id: string): Promise<ChapterDetails[]> {
         const slug = id.split("/")[0] ?? id;
         const json = await fetchJson<SeriesResponse>(`${WEBSITE}/wp/fiche/${slug}`, { headers: requestHeaders(`${WEBSITE}/manga/${slug}/`) });
 

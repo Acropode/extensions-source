@@ -1,7 +1,7 @@
 import { WEBSITE } from "virtual:manifest";
 import { fetchJson } from "../../../_shared/core/http";
 import { absUrl, withQuery } from "../../../_shared/core/url";
-import { sortChapters } from "../../../_shared/manga/provider-helpers";
+import { sortChapters } from "../../../_shared/core/chapters";
 import { MangaSource } from "../../../_shared/manga/source";
 import type { ComicResponse, ContentsResponse, PagesResponse, VisitTokenResponse } from "./dto";
 
@@ -10,12 +10,12 @@ const USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36
 export class Provider extends MangaSource {
     private visitToken: { value: string; expiresAt: number } | null = null;
 
-    protected async searchManga(opts: QueryOptions): Promise<SearchResult[]> {
+    protected async searchTitles(query: string): Promise<SearchResult[]> {
         const url = withQuery(`${WEBSITE}/api/contents`, {
             page: "1",
             per_page: "20",
             type: "Comic",
-            q: opts.query,
+            q: query,
         });
 
         const json = await this.fetchApi<ContentsResponse>(url);
@@ -27,7 +27,7 @@ export class Provider extends MangaSource {
         }));
     }
 
-    protected async findChapters(id: string): Promise<ChapterDetails[]> {
+    protected async findInstallments(id: string): Promise<ChapterDetails[]> {
         const json = await this.fetchApi<ComicResponse>(`${WEBSITE}/api/comic/${id}`);
 
         return sortChapters(

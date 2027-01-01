@@ -66,12 +66,12 @@ async function main() {
         for (const dir of findExtensionDirs(domain.root)) {
             const manifest = readManifest(dir);
             const publishedCaye = oldCaye.find((entry) => entry.pluginId === cayeId(manifest));
-            const cayeVersion = nextVersion(publishedCaye?.version, source ? snapshotAt(source, dir, "caye") : undefined, snapshot(dir, manifest, "caye"));
+            const cayeVersion = nextVersion(publishedCaye?.version, source ? snapshotAt(source, dir, "caye") : undefined, snapshot(manifest, "caye"));
 
             if (domain.seanimeType) {
                 const publishedSeanime = oldSeanime.find((entry) => entry.id === seanimeId(manifest));
                 const currentSeanime = publishedSeanime ? seanimeRelease(manifest) : undefined;
-                const seanimeVersion = nextVersion(currentSeanime, source ? snapshotAt(source, dir, "seanime") : undefined, snapshot(dir, manifest, "seanime"));
+                const seanimeVersion = nextVersion(currentSeanime, source ? snapshotAt(source, dir, "seanime") : undefined, snapshot(manifest, "seanime"));
 
                 if (publishedSeanime && currentSeanime === seanimeVersion) {
                     seanime.push(publishedSeanime);

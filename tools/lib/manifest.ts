@@ -26,6 +26,10 @@ export function declaredIds(manifest: Manifest, field: string): string[] {
     return value ? [String(value)] : [];
 }
 
+export function declaredItems(manifest: Manifest): string[] {
+    return [...declaredIds(manifest, "template"), ...declaredIds(manifest, "servers")];
+}
+
 export function isValidWebsite(value: unknown): value is string {
     return typeof value === "string" && /^https?:\/\/[^\s/]+$/.test(value);
 }

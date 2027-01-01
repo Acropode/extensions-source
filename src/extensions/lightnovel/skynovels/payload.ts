@@ -1,5 +1,5 @@
 import { WEBSITE } from "virtual:manifest";
-import { formatMarkdown } from "../../../_shared/core/html/markdown";
+import { formatHtml, markdownToHtml } from "../../../_shared/core/html/markdown";
 import { request } from "../../../_shared/core/http";
 import type { RequestOptions } from "../../../_shared/core/http/fetch";
 import { parseJson } from "../../../_shared/core/json";
@@ -16,14 +16,17 @@ const SESSION_KEY = "session";
 const API_HOST_RE = /\/\/(?:www\.)?/;
 const VOLUME_RE = /volumen\s*(\d+)/i;
 const IMAGE_EXTENSION_RE = /\.\w+$/;
+const MEDIA_PATH_RE = /^\/v1\/media\/a\/([^/]+)\/?$/;
 const NO_CACHE = { "Cache-Control": "no-cache" };
 
 function apiUrl(path: string): string {
     return `${WEBSITE.replace(API_HOST_RE, "//api.")}/v1/${path}`;
 }
 
-function getImage(image: string): string {
-    return apiUrl(`media/a/${image.replace(IMAGE_EXTENSION_RE, "")}/w900.webp`);
+function resolveImage(url: string): string {
+    const id = MEDIA_PATH_RE.exec(url)?.[1];
+
+    return id ? apiUrl(`media/a/${id.replace(IMAGE_EXTENSION_RE, "")}/w900.webp`) : url;
 }
 
 function isExpired({ status, data }: ApiResult<unknown>): boolean {
@@ -100,7 +103,7 @@ async function openChapter(chapterId: string, session: Session | null, headers: 
 }
 
 export class Provider extends LightNovelSource {
-    protected async searchNovels(query: string): Promise<NovelResult[] | null> {
+    protected async searchTitles(query: string): Promise<SearchResult[] | null> {
         const path = withQuery("novels", {
             page: "1",
             limit: String(SEARCH_LIMIT),
@@ -112,7 +115,7 @@ export class Provider extends LightNovelSource {
         return data?.items?.map(({ id, slug, title }) => ({ id: `${id}/${slug}`, title })) ?? null;
     }
 
-    protected async findChapters(_context: Context, id: string): Promise<NovelChapter[] | null> {
+    protected async findInstallments(id: string): Promise<NovelChapter[] | null> {
         const novelId = id.split("/")[0];
         const [novel, chapters] = await Promise.all([
             requestApi<NovelResponse>(withQuery(`novels/${novelId}`, { include: "stats,volumes" })),
@@ -151,23 +154,11 @@ export class Provider extends LightNovelSource {
         }
 
         const { format, paragraphs } = chapter.content;
-        let text =
-            format === "html"
-                ? paragraphs.join("\n")
-                : paragraphs
-                      .join("\n")
-                      .split(/\n+/)
-                      .map((line) => `<p>${line}</p>`)
-                      .join("\n");
+        const options = { resolveImage, lists: false };
+        const title = chapter.title ? formatHtml(`<h1>${chapter.title}</h1>`, options) : "";
+        const body = format === "html" ? formatHtml(paragraphs.join("\n"), options) : markdownToHtml(paragraphs.join("\n"), options);
+        const note = chapter.author_note ? `<hr>${markdownToHtml(chapter.author_note, options)}` : "";
 
-        if (chapter.title) {
-            text = `<h1>${chapter.title}</h1>\n${text}`;
-        }
-
-        if (chapter.author_note) {
-            text += `<hr><p>${chapter.author_note.replace(/\n/g, "<br>")}</p>`;
-        }
-
-        return formatMarkdown(text, getImage);
+        return title + body + note;
     }
 }

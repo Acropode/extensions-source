@@ -3,7 +3,7 @@ import { utcIso } from "../../../_shared/core/dates";
 import { getImageUrl, getText, loadHtml } from "../../../_shared/core/html";
 import { fetchText } from "../../../_shared/core/http";
 import { absUrl, pathOf, relativePath } from "../../../_shared/core/url";
-import { sortChapters } from "../../../_shared/manga/provider-helpers";
+import { sortChapters } from "../../../_shared/core/chapters";
 import { MangaSource } from "../../../_shared/manga/source";
 
 const MANGA_SLUG_RE = /^\/Manga\/([^/]+)/i;
@@ -12,11 +12,11 @@ const CHAPTER_NUMBER_RE = /(\d+)(\.\d+|[a-i]+\b)?/;
 const CHAPTER_DATE_RE = /(\d{4})\/(\d{1,2})\/(\d{1,2})/;
 
 export class Provider extends MangaSource {
-    protected async searchManga(opts: QueryOptions): Promise<SearchResult[]> {
-        const query = opts.query.replace(/[\s/]+/g, " ").trim();
-        if (!query) return [];
+    protected async searchTitles(query: string): Promise<SearchResult[]> {
+        const term = query.replace(/[\s/]+/g, " ").trim();
+        if (!term) return [];
 
-        const html = await fetchText(`${WEBSITE}/Find/${encodeURIComponent(query)}`);
+        const html = await fetchText(`${WEBSITE}/Find/${encodeURIComponent(term)}`);
         if (!html) return [];
 
         const results: SearchResult[] = [];
@@ -35,7 +35,7 @@ export class Provider extends MangaSource {
         return results;
     }
 
-    protected async findChapters(id: string): Promise<ChapterDetails[]> {
+    protected async findInstallments(id: string): Promise<ChapterDetails[]> {
         const html = await fetchText(`${WEBSITE}/Manga/${id}`);
         if (!html) return [];
 

@@ -1,7 +1,7 @@
 import { WEBSITE } from "virtual:manifest";
-import { requireJson } from "../../core/http";
-import { withQuery } from "../../core/url";
-import { LightNovelSource } from "../source";
+import { requireJson } from "../core/http";
+import { withQuery } from "../core/url";
+import { LightNovelSource } from "../lightnovel/source";
 
 type SearchResponse = {
     status?: string;
@@ -32,7 +32,7 @@ function fetchApi<T>(endpoint: string, params: Record<string, string>): Promise<
 }
 
 export abstract class Rulate extends LightNovelSource {
-    protected async searchNovels(query: string): Promise<NovelResult[]> {
+    protected async searchTitles(query: string): Promise<SearchResult[]> {
         const json = await fetchApi<SearchResponse>("searchBooks", {
             t: query,
             limit: String(SEARCH_LIMIT),
@@ -43,7 +43,7 @@ export abstract class Rulate extends LightNovelSource {
         return json.response.map(({ id, t_title, s_title }) => ({ id: String(id), title: t_title || s_title }));
     }
 
-    protected async findChapters(_context: Context, id: string): Promise<NovelChapter[] | null> {
+    protected async findInstallments(id: string): Promise<NovelChapter[] | null> {
         const json = await fetchApi<ChaptersResponse>("bookChapters", { book_id: id });
         if (!Array.isArray(json.response)) return null;
 

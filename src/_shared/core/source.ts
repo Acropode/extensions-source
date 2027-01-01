@@ -58,3 +58,43 @@ export async function readRecord(ref: Ref): Promise<SourceRecord> {
 export function sourceExpiry(): string {
     return new Date(Date.now() + SOURCE_TTL_MS).toISOString();
 }
+
+export abstract class CatalogSource implements ProviderSource {
+    abstract readonly delivery: Delivery;
+    readonly supportsMultiScanlator: boolean = false;
+
+    protected abstract searchTitles(query: string): Promise<SearchResult[] | null>;
+
+    protected abstract findInstallments(id: string): Promise<Installment[] | null>;
+
+    async search(_context: Context, query: Query): Promise<SourceRecords> {
+        const term = query.q?.trim();
+        if (!term) return toRecords(this.delivery.type, []);
+
+        const results = await this.searchTitles(term);
+        if (!results) throw { code: "unavailable", message: "Source is unavailable." };
+
+        return rememberNames(toRecords(this.delivery.type, results));
+    }
+
+    async list(_context: Context, ref: Ref): Promise<SourceListResult> {
+        const installments = await this.findInstallments(ref.nativeId);
+        if (!installments) throw { code: "unavailable", message: "Title not found." };
+
+        return {
+            installments: installments.map(({ id, title, number, chapter, index, scanlator, language, url, updatedAt }, position) => {
+                const value = number ?? parseFloat(chapter ?? "");
+
+                return {
+                    ref: toRef(this.delivery.installmentType, id),
+                    number: Number.isFinite(value) ? value : position + 1,
+                    name: title,
+                    scanlator,
+                    language,
+                    extra: { url, chapter, index, updatedAt },
+                };
+            }),
+            choices: (await this.delivery.choices?.(installments[0]?.id)) ?? {},
+        };
+    }
+}

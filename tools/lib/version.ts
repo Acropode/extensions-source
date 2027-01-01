@@ -1,5 +1,5 @@
 import { API_VERSION, REPOSITORY_VERSION } from "./config";
-import { domainForDir } from "./domains";
+import { EXTRACTORS_REGISTRY, TEMPLATES_REGISTRY } from "./domains";
 import { showAt } from "./git";
 import { Manifest, Target, declaredIds, manifestFile, readManifest, targetVersion } from "./manifest";
 import { Registry, readRegistry } from "./registry";
@@ -8,11 +8,24 @@ export type Snapshot = { key: string; total: number };
 
 const PREFIX = `${REPOSITORY_VERSION}.${API_VERSION}.`;
 
-function toSnapshot(dir: string, manifest: Manifest, registry: Registry, target: Target): Snapshot {
+const REGISTRY_FIELDS = [
+    ["template", TEMPLATES_REGISTRY],
+    ["servers", EXTRACTORS_REGISTRY],
+] as const;
+
+function toSnapshot(manifest: Manifest, registryAt: (path: string) => Registry | undefined, target: Target): Snapshot | undefined {
     const source = targetVersion(manifest, target) as number;
-    const items = declaredIds(manifest, domainForDir(dir).manifestField)
-        .sort()
-        .map((id) => [id, registry[id]!.version] as const);
+    const items: [string, number][] = [];
+
+    for (const [field, path] of REGISTRY_FIELDS) {
+        for (const id of declaredIds(manifest, field)) {
+            const version = registryAt(path)?.[id]?.version;
+            if (version === undefined) return undefined;
+            items.push([id, version]);
+        }
+    }
+
+    items.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
 
     return {
         key: JSON.stringify([source, items]),
@@ -20,15 +33,24 @@ function toSnapshot(dir: string, manifest: Manifest, registry: Registry, target:
     };
 }
 
-export function snapshot(dir: string, manifest: Manifest, target: Target): Snapshot {
-    return toSnapshot(dir, manifest, readRegistry(domainForDir(dir)), target);
+export function snapshot(manifest: Manifest, target: Target): Snapshot {
+    const current = toSnapshot(manifest, readRegistry, target);
+    if (!current) throw new Error(`Unknown template or server in "${manifest.id}"`);
+    return current;
 }
 
 export function snapshotAt(ref: string, dir: string, target: Target): Snapshot | undefined {
     const manifest = showAt(ref, manifestFile(dir));
-    const registry = showAt(ref, domainForDir(dir).registryPath);
-    if (!manifest || !registry) return undefined;
-    return toSnapshot(dir, JSON.parse(manifest), JSON.parse(registry), target);
+    if (!manifest) return undefined;
+
+    return toSnapshot(
+        JSON.parse(manifest),
+        (path) => {
+            const registry = showAt(ref, path);
+            return registry ? JSON.parse(registry) : undefined;
+        },
+        target,
+    );
 }
 
 export function nextVersion(published: string | undefined, previous: Snapshot | undefined, current: Snapshot): string {
@@ -38,5 +60,5 @@ export function nextVersion(published: string | undefined, previous: Snapshot | 
 }
 
 export function localVersion(dir: string, target: Target): string {
-    return nextVersion(undefined, undefined, snapshot(dir, readManifest(dir), target));
+    return nextVersion(undefined, undefined, snapshot(readManifest(dir), target));
 }

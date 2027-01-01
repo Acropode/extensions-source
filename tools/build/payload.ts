@@ -20,11 +20,10 @@ function manifestModule(manifest: Manifest): VirtualModule {
     };
 }
 
-function options(dir: string, manifest: Manifest, seanime: boolean): esbuild.BuildOptions {
-    const domain = domainForDir(dir);
+function options(manifest: Manifest, seanime: boolean): esbuild.BuildOptions {
     const modules: Record<string, VirtualModule> = { "virtual:manifest": manifestModule(manifest) };
     const servers = declaredIds(manifest, "servers");
-    modules["virtual:extractors-map"] = extractorsMapModule(domain, servers);
+    modules["virtual:extractors-map"] = extractorsMapModule(servers);
 
     return {
         bundle: true,
@@ -46,7 +45,7 @@ export async function buildSeanimePayload(dir: string, manifest: Manifest): Prom
            export const create = () => createAnimeProvider(new Provider(), ${JSON.stringify(declaredIds(manifest, "servers"))});`;
 
     const result = await esbuild.build({
-        ...options(dir, manifest, true),
+        ...options(manifest, true),
         stdin: { contents: `import { Provider } from "./${posix.join(dir, "payload")}";\n${create}`, resolveDir: ".", loader: "ts" },
         inject: ["src/_shared/seanime/host.ts"],
         format: "iife",
@@ -61,7 +60,7 @@ export async function buildSeanimePayload(dir: string, manifest: Manifest): Prom
 
 export async function buildCayeBundle(dir: string, manifest: Manifest): Promise<CayeBundle> {
     const result = await esbuild.build({
-        ...options(dir, manifest, false),
+        ...options(manifest, false),
         stdin: {
             contents: `import { Provider } from "./${posix.join(dir, "payload")}";
                        import { register } from "./src/_shared/caye/register";

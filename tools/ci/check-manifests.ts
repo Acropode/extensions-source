@@ -1,11 +1,12 @@
-import { existsSync } from "fs";
+import { existsSync, readFileSync } from "fs";
 import { basename, join } from "path";
 import { Script } from "vm";
 import { buildCayeBundle, buildSeanimePayload } from "../build/payload";
-import { DOMAINS, findExtensionDirs } from "../lib/domains";
+import { DOMAINS, EXTRACTORS_REGISTRY, TEMPLATES_REGISTRY, findExtensionDirs } from "../lib/domains";
 import { declaredIds, isValidVersion, isValidWebsite, languages, manifestFile, readManifest, seanimeId, targetVersion } from "../lib/manifest";
-import { readRegistry } from "../lib/registry";
+import { Registry, readRegistry } from "../lib/registry";
 
+const TEMPLATE_IMPORT_RE = /_shared\/templates\/([\w-]+)/g;
 const SEANIME_ID_RE = /^[a-zA-Z][a-zA-Z0-9-]{0,39}$/;
 const seanimeIds = new Set<string>();
 const ids = new Set<string>();
@@ -24,25 +25,32 @@ function asString(value: unknown): string {
     return typeof value === "string" ? value : "";
 }
 
-async function main() {
-    for (const domain of DOMAINS) {
-        const registry = readRegistry(domain);
-        const aliasOwners = new Map<string, string>();
+function checkRegistry(path: string): Registry {
+    const registry = readRegistry(path);
+    const aliasOwners = new Map<string, string>();
 
-        for (const [id, entry] of Object.entries(registry)) {
-            if (!isValidVersion(entry.version)) fail(domain.registryPath, `has entry "${id}" whose version is not a non-negative integer`);
+    for (const [id, entry] of Object.entries(registry)) {
+        if (!isValidVersion(entry.version)) fail(path, `has entry "${id}" whose version is not a non-negative integer`);
 
-            for (const alias of entry.aliases ?? []) {
-                if (typeof alias !== "string" || alias === "" || alias !== alias.toLowerCase()) {
-                    fail(domain.registryPath, `has entry "${id}" with invalid alias ${JSON.stringify(alias)}`);
-                } else if (registry[alias] || aliasOwners.has(alias)) {
-                    fail(domain.registryPath, `has entry "${id}" with alias "${alias}" already used by "${registry[alias] ? alias : aliasOwners.get(alias)}"`);
-                } else {
-                    aliasOwners.set(alias, id);
-                }
+        for (const alias of entry.aliases ?? []) {
+            if (typeof alias !== "string" || alias === "" || alias !== alias.toLowerCase()) {
+                fail(path, `has entry "${id}" with invalid alias ${JSON.stringify(alias)}`);
+            } else if (registry[alias] || aliasOwners.has(alias)) {
+                fail(path, `has entry "${id}" with alias "${alias}" already used by "${registry[alias] ? alias : aliasOwners.get(alias)}"`);
+            } else {
+                aliasOwners.set(alias, id);
             }
         }
+    }
 
+    return registry;
+}
+
+async function main() {
+    const templates = checkRegistry(TEMPLATES_REGISTRY);
+    const extractors = checkRegistry(EXTRACTORS_REGISTRY);
+
+    for (const domain of DOMAINS) {
         for (const dir of findExtensionDirs(domain.root)) {
             const manifestPath = manifestFile(dir);
             const manifest = readManifest(dir);
@@ -79,8 +87,14 @@ async function main() {
             }
             if (!existsSync(join(dir, "icon.png"))) fail(manifestPath, `has no "icon.png" in ${dir}`);
 
-            for (const item of declaredIds(manifest, domain.manifestField)) {
-                if (!registry[item]) fail(manifestPath, `declares unknown ${domain.manifestField} "${item}"`);
+            for (const id of declaredIds(manifest, "template")) {
+                if (!templates[id]) fail(manifestPath, `declares unknown template "${id}"`);
+            }
+            for (const id of declaredIds(manifest, "servers")) {
+                if (!extractors[id]) fail(manifestPath, `declares unknown server "${id}"`);
+            }
+            for (const [, id = ""] of readFileSync(join(dir, "payload.ts"), "utf-8").matchAll(TEMPLATE_IMPORT_RE)) {
+                if (!declaredIds(manifest, "template").includes(id)) fail(manifestPath, `imports template "${id}" without declaring it`);
             }
 
             if (concerned && !concerned.has(dir)) continue;

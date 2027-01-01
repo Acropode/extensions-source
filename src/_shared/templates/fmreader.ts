@@ -1,10 +1,10 @@
 import { WEBSITE } from "virtual:manifest";
-import { relativeDateIso, utcIso } from "../../core/dates";
-import { getImageSource, getText, loadHtml, toArray } from "../../core/html";
-import { cookieHeader, fetchResponse } from "../../core/http";
-import { absUrl, relativePath } from "../../core/url";
-import { MangaSource } from "../source";
-import { ANY_NUMBER_RE, matchChapterNumber, sortChapters } from "../provider-helpers";
+import { relativeDateIso, utcIso } from "../core/dates";
+import { getImageSource, getText, loadHtml, toArray } from "../core/html";
+import { cookieHeader, fetchResponse } from "../core/http";
+import { absUrl, relativePath } from "../core/url";
+import { MangaSource } from "../manga/source";
+import { ANY_NUMBER_RE, matchChapterNumber, sortChapters } from "../core/chapters";
 
 type Page = {
     html: string;
@@ -20,43 +20,37 @@ const TRAILING_NUMBER_RE = /(\d+(?:\.\d+)?)(?=\D*$)/;
 const CHAPTER_NUMBER_RES = [/(?:\bch(?:ap(?:ter)?)?\.?|第|#)\s*(\d+(?:\.\d+)?)/i, /(\d+(?:\.\d+)?)\s*[話话章]/, ANY_NUMBER_RE];
 
 export abstract class FMReader extends MangaSource {
-    protected readonly requestPath: string = "manga-list.html";
-    protected readonly cookies: Record<string, string> = {};
+    protected abstract readonly cookies: Record<string, string>;
 
-    protected readonly mangaListClass: string | null = null;
-    protected readonly mangaCardClass: string = "media";
-    protected readonly mangaTitleClass: string = "series-title";
-    protected readonly mangaCoverClass: string = "img-in-ratio";
+    protected abstract readonly mangaListClass: string;
+    protected abstract readonly mangaCardClass: string;
+    protected abstract readonly mangaTitleClass: string;
+    protected abstract readonly mangaCoverClass: string;
 
-    protected readonly chapterListClass: string | null = "list-chapters";
-    protected readonly chapterNameClass: string | null = null;
-    protected readonly chapterTimeClass: string = "chapter-time";
+    protected abstract readonly chapterListClass: string;
+    protected abstract readonly chapterNameClass: string;
+    protected abstract readonly chapterTimeClass: string;
 
-    protected readonly dateValueIndex: number = 0;
-    protected readonly dateWordIndex: number = 1;
+    protected abstract readonly pageImageSelector: string;
+    protected abstract readonly pageImageAttrs: string[];
 
-    protected readonly pageImageSelector: string = "img.chapter-img";
-    protected readonly pageImageAttrs: string[] = IMG_ATTRS;
+    protected abstract chapterListUrl(id: string): string;
 
-    protected async searchManga(opts: QueryOptions): Promise<SearchResult[]> {
-        const url = this.searchUrl(opts.query);
+    protected async searchTitles(query: string): Promise<SearchResult[]> {
+        const url = `${WEBSITE}/manga-list.html?name=${encodeURIComponent(query)}&page=1&author=&group=&m_status=&sort=views&genre=&ungenre=`;
         const html = await this.fetchHtml(url);
 
         return html ? this.parseSearch(html, url) : [];
     }
 
-    protected async findChapters(id: string): Promise<ChapterDetails[]> {
+    protected async findInstallments(id: string): Promise<ChapterDetails[]> {
         const pageUrl = this.absolute(id);
-        const listUrl = this.chapterListUrl(id);
         const page = await this.fetchPage(pageUrl);
-
-        if (listUrl === pageUrl) return page ? this.parseChapters(this.pageAnchors(page.html), pageUrl) : [];
-
-        const list = await this.fetchPage(listUrl, { Referer: pageUrl }, page?.cookies);
-        const fromList = list ? this.parseChapters(this.fragmentAnchors(list.html), listUrl) : [];
+        const list = await this.fetchPage(this.chapterListUrl(id), { Referer: pageUrl }, page?.cookies);
+        const fromList = list ? this.parseChapters(this.fragmentAnchors(list.html)) : [];
         if (fromList.length > 0 || !page) return fromList;
 
-        return this.parseChapters(this.pageAnchors(page.html), pageUrl);
+        return this.parseChapters(this.pageAnchors(page.html));
     }
 
     protected async findChapterPages(id: string): Promise<ChapterPage[]> {
@@ -64,34 +58,6 @@ export abstract class FMReader extends MangaSource {
         const html = await this.fetchHtml(url);
 
         return html ? this.parsePages(html, url) : [];
-    }
-
-    protected searchUrl(query: string): string {
-        return `${WEBSITE}/${this.requestPath}?name=${encodeURIComponent(query)}&page=1&author=&group=&m_status=&sort=views&genre=&ungenre=`;
-    }
-
-    protected chapterListUrl(id: string): string {
-        return `${WEBSITE}/${id}`;
-    }
-
-    protected chapterLinkBase(listUrl: string): string {
-        return listUrl;
-    }
-
-    protected parseRelativeDate(text: string): string | undefined {
-        const parts = text.trim().split(/\s+/);
-        const word = parts[this.dateWordIndex];
-        const value = Number(parts[this.dateValueIndex]);
-
-        return word && Number.isInteger(value) ? relativeDateIso(value, word) : undefined;
-    }
-
-    protected parseAbsoluteDate(text: string): string | undefined {
-        const match = ABSOLUTE_DATE_RE.exec(text);
-        if (!match) return undefined;
-
-        const [, day = "", month = "", year = ""] = match;
-        return utcIso(parseInt(year, 10), parseInt(month, 10) - 1, parseInt(day, 10));
     }
 
     private absolute(path: string): string {
@@ -108,11 +74,7 @@ export abstract class FMReader extends MangaSource {
         const res = await fetchResponse(url, { headers: this.buildHeaders(extra, sessionCookies) });
         if (!res) return null;
 
-        try {
-            return { html: res.text(), cookies: { ...sessionCookies, ...res.cookies } };
-        } catch {
-            return null;
-        }
+        return { html: res.text(), cookies: { ...sessionCookies, ...res.cookies } };
     }
 
     private async fetchHtml(url: string): Promise<string | null> {
@@ -123,14 +85,10 @@ export abstract class FMReader extends MangaSource {
         return absUrl(url.trim(), pageUrl);
     }
 
-    private within(className: string | null): string {
-        return className ? `.${className} ` : "";
-    }
-
     private parseSearch(html: string, pageUrl: string): SearchResult[] {
         const results: SearchResult[] = [];
 
-        loadHtml(html)(`${this.within(this.mangaListClass)}.${this.mangaCardClass}`).each((_, card) => {
+        loadHtml(html)(`.${this.mangaListClass} .${this.mangaCardClass}`).each((_, card) => {
             const link = card.find(`.${this.mangaTitleClass} a[href], a.${this.mangaTitleClass}[href]`).first();
             const title = getText(link);
             const href = link.attr("href");
@@ -154,30 +112,26 @@ export abstract class FMReader extends MangaSource {
     }
 
     private pageAnchors(html: string): Selection[] {
-        return toArray(loadHtml(html)(`${this.within(this.chapterListClass)}a[href]`));
+        return toArray(loadHtml(html)(`.${this.chapterListClass} a[href]`));
     }
 
     private fragmentAnchors(html: string): Selection[] {
         const anchors = this.pageAnchors(html);
-        if (anchors.length > 0 || this.chapterListClass === null) return anchors;
+        if (anchors.length > 0) return anchors;
 
-        const nameClass = this.chapterNameClass;
-
-        return toArray(loadHtml(html)("a[href]"))
-            .filter((anchor) => !nameClass || getText(anchor.find(`.${nameClass}`).first()) !== "");
+        return toArray(loadHtml(html)("a[href]")).filter((anchor) => getText(anchor.find(`.${this.chapterNameClass}`).first()) !== "");
     }
 
-    private parseChapters(anchors: Selection[], pageUrl: string): ChapterDetails[] {
-        const linkBase = this.chapterLinkBase(pageUrl);
+    private parseChapters(anchors: Selection[]): ChapterDetails[] {
         const chapters: Omit<ChapterDetails, "index">[] = [];
         const seen = new Set<string>();
 
         for (const anchor of anchors) {
-            const id = relativePath(this.resolveLink(anchor.attr("href") ?? "", linkBase));
+            const id = relativePath(this.absolute((anchor.attr("href") ?? "").trim()));
             if (!id || seen.has(id)) continue;
             seen.add(id);
 
-            const name = this.chapterNameClass ? getText(anchor.find(`.${this.chapterNameClass}`).first()) : getText(anchor) || id;
+            const name = getText(anchor.find(`.${this.chapterNameClass}`).first());
             const chapter = this.chapterNumber(name, id);
             const time = getText(anchor.find(`.${this.chapterTimeClass}`).first());
 
@@ -191,6 +145,21 @@ export abstract class FMReader extends MangaSource {
         }
 
         return sortChapters(chapters);
+    }
+
+    private parseRelativeDate(text: string): string | undefined {
+        const [amount, word] = text.trim().split(/\s+/);
+        const value = Number(amount);
+
+        return word && Number.isInteger(value) ? relativeDateIso(value, word) : undefined;
+    }
+
+    private parseAbsoluteDate(text: string): string | undefined {
+        const match = ABSOLUTE_DATE_RE.exec(text);
+        if (!match) return undefined;
+
+        const [, day = "", month = "", year = ""] = match;
+        return utcIso(parseInt(year, 10), parseInt(month, 10) - 1, parseInt(day, 10));
     }
 
     private parsePages(html: string, pageUrl: string): ChapterPage[] {

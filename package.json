@@ -5,7 +5,7 @@
         "node": ">=20"
     },
     "scripts": {
-        "typecheck": "tsc -b",
+        "typecheck": "tsc && tsc -p src",
         "build": "tsx tools/build/index.ts",
         "check": "tsx tools/ci/check-manifests.ts",
         "publish:releases": "tsx tools/ci/publish.ts"

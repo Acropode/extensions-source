@@ -1,11 +1,11 @@
-import type { AnimeSource } from "../onlinestream/source";
+import type { CatalogSource } from "../core/source";
 import { episodeServerList } from "../onlinestream/provider-helpers";
 
-export function createAnimeProvider(source: AnimeSource, servers: string[]) {
+export function createAnimeProvider(source: CatalogSource, servers: string[]) {
     const toRef = (nativeId: string): Ref => ({ providerId: "", type: "video", nativeId });
 
     return {
-        getSettings(): Settings {
+        getSettings(): AnimeSettings {
             return { episodeServers: servers.length > 0 ? episodeServerList(servers) : ["default"], supportsDub: true };
         },
 
@@ -34,12 +34,12 @@ export function createAnimeProvider(source: AnimeSource, servers: string[]) {
         async findEpisodeServer(episode: EpisodeDetails, server: string): Promise<EpisodeServer> {
             const ref = toRef(episode.id);
             const context = { server: server || "default" };
-            const { items } = await source.find(context, ref);
+            const { items } = await source.delivery.find(context, ref);
             const videoSources: VideoSource[] = [];
             let headers: Record<string, string> = {};
 
             for (const item of items) {
-                const { handle } = await source.resolve(context, { ref, sourceId: item.id });
+                const { handle } = await source.delivery.resolve(context, { ref, sourceId: item.id });
                 if (!handle?.url) continue;
 
                 headers = { ...headers, ...handle.headers };

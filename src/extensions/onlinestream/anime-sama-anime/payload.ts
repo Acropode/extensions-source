@@ -107,8 +107,8 @@ export class Provider extends AnimeSource {
     private readonly cachePage = createTtlCache<string>(CACHE_TTL_MS);
     private readonly cacheLang = createTtlCache<SeasonLinks>(CACHE_TTL_MS);
 
-    protected async searchAnime(opts: { query: string }): Promise<SearchResult[]> {
-        const html = await fetchForm(`${WEBSITE}/template-php/defaut/fetch.php`, { query: opts.query });
+    protected async searchTitles(query: string): Promise<SearchResult[]> {
+        const html = await fetchForm(`${WEBSITE}/template-php/defaut/fetch.php`, { query });
         if (!html) return [];
 
         const animes: { url: string; title: string }[] = [];
@@ -133,7 +133,7 @@ export class Provider extends AnimeSource {
         });
     }
 
-    protected async findEpisodes(id: string): Promise<EpisodeDetails[]> {
+    protected async findInstallments(id: string): Promise<EpisodeDetails[]> {
         const season = splitSeasonPath(id);
         if (!season) return [];
 

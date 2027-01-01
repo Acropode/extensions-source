@@ -4,51 +4,31 @@ import { posix } from "path";
 export type Domain = {
     root: string;
     sharedRoot: string;
-    itemsDir: string;
-    registryPath: string;
-    manifestField: string;
     cayeKind: string;
     seanimeType?: string;
 };
 
-export const CORE_ROOT = "src/_shared/core";
+export const SHARED_ROOT = "src/_shared";
+export const CORE_ROOT = `${SHARED_ROOT}/core`;
+export const TEMPLATES_DIR = `${SHARED_ROOT}/templates`;
+export const EXTRACTORS_DIR = `${SHARED_ROOT}/onlinestream/extractors`;
+export const TEMPLATES_REGISTRY = `${SHARED_ROOT}/registry.json`;
+export const EXTRACTORS_REGISTRY = `${SHARED_ROOT}/onlinestream/registry.json`;
 export const EXTENSIONS_ROOT = "src/extensions";
 
-function defineDomain(options: { name: string; itemsFolder: string; manifestField: string; cayeKind: string; seanimeType?: string }): Domain {
-    const sharedRoot = `src/_shared/${options.name}`;
-
+function defineDomain(options: { name: string; cayeKind: string; seanimeType?: string }): Domain {
     return {
         root: `${EXTENSIONS_ROOT}/${options.name}`,
-        sharedRoot,
-        itemsDir: `${sharedRoot}/${options.itemsFolder}`,
-        registryPath: `${sharedRoot}/registry.json`,
-        manifestField: options.manifestField,
+        sharedRoot: `${SHARED_ROOT}/${options.name}`,
         cayeKind: options.cayeKind,
         seanimeType: options.seanimeType,
     };
 }
 
 export const DOMAINS: Domain[] = [
-    defineDomain({
-        name: "onlinestream",
-        itemsFolder: "extractors",
-        manifestField: "servers",
-        cayeKind: "caye:video",
-        seanimeType: "onlinestream-provider",
-    }),
-    defineDomain({
-        name: "manga",
-        itemsFolder: "templates",
-        manifestField: "template",
-        cayeKind: "caye.manga:chapter",
-        seanimeType: "manga-provider",
-    }),
-    defineDomain({
-        name: "lightnovel",
-        itemsFolder: "templates",
-        manifestField: "template",
-        cayeKind: "caye.light-novels:chapter",
-    }),
+    defineDomain({ name: "onlinestream", cayeKind: "caye:video", seanimeType: "onlinestream-provider" }),
+    defineDomain({ name: "manga", cayeKind: "caye.manga:chapter", seanimeType: "manga-provider" }),
+    defineDomain({ name: "lightnovel", cayeKind: "caye.light-novels:chapter" }),
 ];
 
 export function findExtensionDirs(dir: string): string[] {

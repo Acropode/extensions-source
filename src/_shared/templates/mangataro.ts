@@ -1,12 +1,12 @@
 import { WEBSITE } from "virtual:manifest";
-import { relativeDateIso } from "../../core/dates";
-import { md5 } from "../../core/encoding";
-import { decodeEntities } from "../../core/html";
-import { fetchJson, request } from "../../core/http";
-import { parseJson } from "../../core/json";
-import { absUrl } from "../../core/url";
-import { MangaSource } from "../source";
-import { sortChapters } from "../provider-helpers";
+import { relativeDateIso } from "../core/dates";
+import { md5 } from "../core/encoding";
+import { decodeEntities } from "../core/html";
+import { fetchJson, request } from "../core/http";
+import { parseJson } from "../core/json";
+import { absUrl } from "../core/url";
+import { MangaSource } from "../manga/source";
+import { sortChapters } from "../core/chapters";
 
 type SearchManga = {
     id: number;
@@ -88,11 +88,11 @@ export abstract class MangaTaro extends MangaSource {
 
     override readonly supportsMultiScanlator = true;
 
-    protected async searchManga(opts: QueryOptions): Promise<SearchResult[]> {
+    protected async searchTitles(query: string): Promise<SearchResult[]> {
         const json = await fetchJson<SearchResponse>(`${WEBSITE}/auth/search`, {
             method: "POST",
             headers: { ...this.headers(), "Content-Type": "application/json" },
-            body: JSON.stringify({ query: opts.query.trim(), limit: SEARCH_LIMIT }),
+            body: JSON.stringify({ query: query, limit: SEARCH_LIMIT }),
         });
 
         return (json?.results ?? [])
@@ -104,7 +104,7 @@ export abstract class MangaTaro extends MangaSource {
             }));
     }
 
-    protected async findChapters(id: string): Promise<ChapterDetails[]> {
+    protected async findInstallments(id: string): Promise<ChapterDetails[]> {
         const entries: ChapterEntry[] = [];
 
         let page = await this.fetchChapterPage(id, 0);

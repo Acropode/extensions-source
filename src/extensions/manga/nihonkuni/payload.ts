@@ -1,5 +1,5 @@
 import { WEBSITE } from "virtual:manifest";
-import { FMReader } from "../../../_shared/manga/templates/fmreader";
+import { FMReader } from "../../../_shared/templates/fmreader";
 
 const MANGA_SLUG_RE = /^manga-(.+)/;
 const RAW_SLUG_RE = /^raw-(.+)/;
@@ -23,9 +23,5 @@ export class Provider extends FMReader {
         const slug = (MANGA_SLUG_RE.exec(id)?.[1] ?? RAW_SLUG_RE.exec(id)?.[1] ?? id).split(".html")[0];
 
         return `${WEBSITE}/app/manga/controllers/cont.Listchapter.php?slug=${slug}`;
-    }
-
-    protected override chapterLinkBase(): string {
-        return `${WEBSITE}/`;
     }
 }

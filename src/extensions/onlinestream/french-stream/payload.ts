@@ -23,8 +23,8 @@ export class Provider extends AnimeSource {
 
     private readonly cacheFilm = createTtlCache<FilmData>(CACHE_TTL_MS);
 
-    protected async searchAnime(opts: { query: string }): Promise<SearchResult[]> {
-        const html = await fetchForm(`${WEBSITE}/engine/ajax/search.php`, { query: opts.query, page: "1" });
+    protected async searchTitles(query: string): Promise<SearchResult[]> {
+        const html = await fetchForm(`${WEBSITE}/engine/ajax/search.php`, { query, page: "1" });
         if (!html) return [];
 
         return [...html.matchAll(SEARCH_RE)].map(([, id = "", slug = "", title = ""]) => ({
@@ -35,7 +35,7 @@ export class Provider extends AnimeSource {
         }));
     }
 
-    protected async findEpisodes(id: string): Promise<EpisodeDetails[]> {
+    protected async findInstallments(id: string): Promise<EpisodeDetails[]> {
         const json = await this.fetchEpisodesData(id);
         if (!json) return [];
 

@@ -1,12 +1,3 @@
-declare type SearchResult = {
-    id: string
-    title: string
-    url: string
-    subOrDub: SubOrDub
-}
-
-declare type SubOrDub = "sub" | "dub" | "both"
-
 declare type EpisodeDetails = {
     id: string
     number: number
@@ -66,17 +57,7 @@ declare type SearchOptions = {
     year?: number
 }
 
-declare type Settings = {
+declare type AnimeSettings = {
     episodeServers: string[]
     supportsDub: boolean
-}
-
-declare abstract class AnimeProvider {
-    search(opts: SearchOptions): Promise<SearchResult[]>
-
-    findEpisodes(id: string): Promise<EpisodeDetails[]>
-
-    findEpisodeServer(episode: EpisodeDetails, server: string): Promise<EpisodeServer>
-
-    getSettings(): Settings
 }

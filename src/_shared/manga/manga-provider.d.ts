@@ -1,12 +1,3 @@
-declare type SearchResult = {
-    id: string
-    title: string
-    synonyms?: string[]
-    year?: number
-    image?: string
-    imageHeaders?: { [key: string]: string }
-}
-
 declare type ChapterDetails = {
     id: string
     url: string
@@ -30,15 +21,7 @@ declare type QueryOptions = {
     year?: number
 }
 
-declare type Settings = {
+declare type MangaSettings = {
     supportsMultiLanguage?: boolean
     supportsMultiScanlator?: boolean
-}
-
-declare abstract class MangaProvider {
-    search(opts: QueryOptions): Promise<SearchResult[]>
-    findChapters(id: string): Promise<ChapterDetails[]>
-    findChapterPages(id: string): Promise<ChapterPage[]>
-
-    getSettings(): Settings
 }

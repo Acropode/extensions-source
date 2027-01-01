@@ -1,19 +1,19 @@
-import { Domain } from "../lib/domains";
+import { EXTRACTORS_DIR, EXTRACTORS_REGISTRY } from "../lib/domains";
 import { readRegistry } from "../lib/registry";
 import { VirtualModule } from "./virtual-modules";
 
-export function extractorsMapModule(domain: Domain, allowed: string[]): VirtualModule {
-    const registry = readRegistry(domain);
+export function extractorsMapModule(allowed: string[]): VirtualModule {
+    const registry = readRegistry(EXTRACTORS_REGISTRY);
 
     for (const id of allowed) {
-        if (!registry[id]?.file || !registry[id]?.export) throw new Error(`Unknown extractor "${id}" in ${domain.registryPath}`);
+        if (!registry[id]?.file || !registry[id]?.export) throw new Error(`Unknown extractor "${id}" in ${EXTRACTORS_REGISTRY}`);
     }
 
     const aliases = allowed.flatMap((id) => (registry[id]!.aliases ?? []).map((alias) => [alias, id] as const));
 
     for (const [alias] of aliases) {
         if (allowed.includes(alias) || aliases.filter(([other]) => other === alias).length > 1) {
-            throw new Error(`Ambiguous extractor alias "${alias}" in ${domain.registryPath}`);
+            throw new Error(`Ambiguous extractor alias "${alias}" in ${EXTRACTORS_REGISTRY}`);
         }
     }
 
@@ -27,5 +27,5 @@ export function extractorsMapModule(domain: Domain, allowed: string[]): VirtualM
         `};`,
     ].join("\n");
 
-    return { contents, resolveDir: domain.itemsDir };
+    return { contents, resolveDir: EXTRACTORS_DIR };
 }

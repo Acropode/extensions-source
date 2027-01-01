@@ -1,8 +1,8 @@
-import type { MangaSource } from "../manga/source";
+import type { CatalogSource } from "../core/source";
 
-export function createMangaProvider(source: MangaSource) {
+export function createMangaProvider(source: CatalogSource) {
     return {
-        getSettings(): Settings {
+        getSettings(): MangaSettings {
             return source.supportsMultiScanlator ? { supportsMultiScanlator: true } : {};
         },
 
@@ -29,11 +29,11 @@ export function createMangaProvider(source: MangaSource) {
 
         async findChapterPages(id: string): Promise<ChapterPage[]> {
             const ref = { providerId: "", type: "chapter", nativeId: id };
-            const [item] = (await source.find({}, ref)).items;
+            const [item] = (await source.delivery.find({}, ref)).items;
             const pages: ChapterPage[] = [];
 
             for (const [index, page] of (item?.pages ?? []).entries()) {
-                const { handle } = await source.resolve({}, { ref, sourceId: item!.id, pageId: page.id });
+                const { handle } = await source.delivery.resolve({}, { ref, sourceId: item!.id, pageId: page.id });
                 if (handle?.url) pages.push({ url: handle.url, index, headers: handle.headers ?? {} });
             }
 

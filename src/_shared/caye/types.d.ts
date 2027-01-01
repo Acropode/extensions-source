@@ -2,6 +2,29 @@ declare type Context = { config?: Record<string, string>; deadline?: string; ser
 declare type Query = { q?: string; cursor?: string; limit: number };
 declare type Ref = { providerId: string; type: string; nativeId: string };
 
+declare type SearchResult = {
+    id: string;
+    title: string;
+    url?: string;
+    subOrDub?: "sub" | "dub" | "both";
+    synonyms?: string[];
+    year?: number;
+    image?: string;
+    imageHeaders?: Record<string, string>;
+};
+
+declare type Installment = {
+    id: string;
+    url: string;
+    title?: string;
+    number?: number;
+    chapter?: string;
+    index?: number;
+    scanlator?: string;
+    language?: string;
+    updatedAt?: string;
+};
+
 declare type SourceRecord = { ref: Ref; name: string; extra?: { image?: string; synonyms?: string[]; url?: string; subOrDub?: "sub" | "dub" | "both" } };
 declare type SourceRecords = { items: SourceRecord[]; nextCursor: string; state: string };
 
@@ -78,7 +101,16 @@ declare type Selection = {
 declare type HTTPInput = { url: string; method?: string; headers?: Record<string, string>; body?: string; mode?: "handle"; noCloudflareBypass?: boolean };
 declare type HTTPOutput = { status: number; headers?: Record<string, string>; cookies?: Record<string, string>; url?: string; body?: string; handle?: Handle };
 
-declare type ProviderSource = CayeSource & { readonly capability: "video" | "pages" | "text" };
+declare type Delivery = {
+    capability: "video" | "pages" | "text";
+    type: "video" | "manga" | "novel";
+    installmentType: "video" | "chapter";
+    find(context: Context, ref: Ref): Promise<SourcePage>;
+    resolve(context: Context, input: SourceResolveInput): Promise<Source>;
+    choices?(installmentId?: string): Promise<SourceListResult["choices"]>;
+};
+
+declare type ProviderSource = Pick<CayeSource, "search" | "list"> & { readonly delivery: Delivery };
 
 declare const caye: {
     register(id: string, provider: { source: CayeSource }): void;

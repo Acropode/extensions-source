@@ -5,7 +5,7 @@ import { fetchForm, fetchText } from "../../../_shared/core/http";
 import { parseJson } from "../../../_shared/core/json";
 import { stripDiacritics } from "../../../_shared/core/html/text";
 import { absUrl, pathOf } from "../../../_shared/core/url";
-import { matchChapterNumber, sortChapters } from "../../../_shared/manga/provider-helpers";
+import { matchChapterNumber, sortChapters } from "../../../_shared/core/chapters";
 import { MangaSource } from "../../../_shared/manga/source";
 import type { SearchResponse } from "./dto";
 
@@ -90,8 +90,8 @@ function parsePages(chapterHtml: string): ChapterPage[] {
 }
 
 export class Provider extends MangaSource {
-    protected async searchManga(opts: QueryOptions): Promise<SearchResult[]> {
-        const text = await fetchForm(`${WEBSITE}/wp-admin/admin-ajax.php`, { action: "madara_child_search", term: opts.query });
+    protected async searchTitles(query: string): Promise<SearchResult[]> {
+        const text = await fetchForm(`${WEBSITE}/wp-admin/admin-ajax.php`, { action: "madara_child_search", term: query });
         const data = text ? parseJson<SearchResponse>(text)?.data : undefined;
         const items = Array.isArray(data) ? data : [];
 
@@ -104,7 +104,7 @@ export class Provider extends MangaSource {
             }));
     }
 
-    protected async findChapters(id: string): Promise<ChapterDetails[]> {
+    protected async findInstallments(id: string): Promise<ChapterDetails[]> {
         const html = await fetchText(`${WEBSITE}/${MANGA_PATH}/${id}/`);
 
         return html ? parseChapters(html, id) : [];

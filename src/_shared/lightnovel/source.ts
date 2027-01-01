@@ -1,4 +1,4 @@
-import { readRecord, recall, rememberNames, sourceExpiry, store, toRecords, toRef } from "../core/source";
+import { CatalogSource, recall, sourceExpiry, store } from "../core/source";
 
 const TEXT_MEDIA_TYPE = "text/html";
 const CHUNK_BYTES = 1024 * 1024;
@@ -22,58 +22,36 @@ async function stageText(text: string): Promise<Handle> {
     }
 }
 
-export abstract class LightNovelSource implements ProviderSource {
-    readonly capability = "text";
+export function textDelivery(findText: (id: string) => Promise<string>): Delivery {
+    const loadText = (id: string) => store(`text:${id}`, () => findText(id), (text) => !text);
 
-    protected abstract searchNovels(query: string): Promise<NovelResult[] | null>;
+    return {
+        capability: "text",
+        type: "novel",
+        installmentType: "chapter",
 
-    protected abstract findChapters(context: Context, id: string): Promise<NovelChapter[] | null>;
+        async find(_context, ref) {
+            const text = await loadText(ref.nativeId);
+
+            return {
+                items: text ? [{ id: "text", origin: "text", capabilities: ["text"], expiresAt: sourceExpiry(), tracks: [], ranges: [] }] : [],
+                state: "complete",
+            };
+        },
+
+        async resolve(_context, input) {
+            const text = (await recall<string>(`text:${input.ref.nativeId}`)) ?? (await loadText(input.ref.nativeId));
+            if (!text) throw { code: "unavailable", message: "Chapter not found." };
+
+            const handle = await stageText(text);
+
+            return { id: input.sourceId, origin: "text", capabilities: ["text"], expiresAt: handle.expiresAt, tracks: [], ranges: [], handle };
+        },
+    };
+}
+
+export abstract class LightNovelSource extends CatalogSource {
+    readonly delivery = textDelivery((id) => this.findChapterText(id));
 
     protected abstract findChapterText(id: string): Promise<string>;
-
-    async search(_context: Context, query: Query): Promise<SourceRecords> {
-        const term = query.q?.trim();
-        if (!term) return toRecords("novel", []);
-
-        const results = await this.searchNovels(term);
-        if (!results) throw { code: "unavailable", message: "Source is unavailable." };
-
-        return rememberNames(toRecords("novel", results));
-    }
-
-    read(_context: Context, ref: Ref): Promise<SourceRecord> {
-        return readRecord(ref);
-    }
-
-    async list(context: Context, ref: Ref): Promise<SourceListResult> {
-        const chapters = await this.findChapters(context, ref.nativeId);
-        if (!chapters) throw { code: "unavailable", message: "Novel not found." };
-
-        return {
-            installments: chapters.map(({ id, url, title, number }) => ({ ref: toRef("chapter", id), number, name: title, extra: { url } })),
-            choices: {},
-        };
-    }
-
-    async find(_context: Context, ref: Ref): Promise<SourcePage> {
-        const text = await this.loadText(ref.nativeId);
-
-        return {
-            items: text ? [{ id: "text", origin: "text", capabilities: ["text"], expiresAt: sourceExpiry(), tracks: [], ranges: [] }] : [],
-            state: "complete",
-        };
-    }
-
-    async resolve(_context: Context, input: SourceResolveInput): Promise<Source> {
-        const text = (await recall<string>(`text:${input.ref.nativeId}`)) ?? (await this.loadText(input.ref.nativeId));
-        if (!text) throw { code: "unavailable", message: "Chapter not found." };
-
-        const handle = await stageText(text);
-
-        return { id: input.sourceId, origin: "text", capabilities: ["text"], expiresAt: handle.expiresAt, tracks: [], ranges: [], handle };
-    }
-
-    private loadText(id: string): Promise<string> {
-        return store(`text:${id}`, () => this.findChapterText(id), (text) => !text);
-    }
 }

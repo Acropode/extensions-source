@@ -11,7 +11,7 @@ const MAX_CHAPTER_PAGES = 100;
 const INLINE_TAGS = ["i", "em", "b", "strong", "u"];
 
 export class Provider extends LightNovelSource {
-    protected async searchNovels(query: string): Promise<NovelResult[]> {
+    protected async searchTitles(query: string): Promise<SearchResult[]> {
         const url = withQuery(`${WEBSITE}/api/search`, {
             q: query,
             skip: "0",
@@ -22,7 +22,7 @@ export class Provider extends LightNovelSource {
         return (json.novels ?? []).map(({ slug, title }) => ({ id: slug, title }));
     }
 
-    protected async findChapters(_context: Context, id: string): Promise<NovelChapter[]> {
+    protected async findInstallments(id: string): Promise<NovelChapter[]> {
         const chapters: NovelChapter[] = [];
 
         for (let page = 0; page < MAX_CHAPTER_PAGES; page++) {

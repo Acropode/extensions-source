@@ -2,7 +2,7 @@ import { fetchText } from "../core/http";
 import { absUrl } from "../core/url";
 import { videoSource } from "./provider-helpers";
 
-export type HlsVariant = {
+type HlsVariant = {
     url: string;
     height: number | null;
 };
@@ -15,7 +15,7 @@ export function isPlaylist(text: string | null): text is string {
     return text !== null && text.replace(BOM_RE, "").trimStart().startsWith("#EXTM3U");
 }
 
-export function parseVariants(playlist: string, masterUrl: string): HlsVariant[] {
+function parseVariants(playlist: string, masterUrl: string): HlsVariant[] {
     return [...playlist.matchAll(STREAM_INF_RE)]
         .map(([, attributes = "", uri = ""]) => {
             const height = parseInt(HEIGHT_RE.exec(attributes)?.[1] ?? "", 10);

@@ -1,11 +1,11 @@
 import { WEBSITE } from "virtual:manifest";
-import { memoizeAsync } from "../../core/cache";
-import { utcIso } from "../../core/dates";
-import { getText, loadHtml, scriptContaining } from "../../core/html";
-import { fetchJson, fetchText } from "../../core/http";
-import { absUrl, isAbsoluteUrl, pathOf, queryParam, trimLeadingSlashes, withQuery } from "../../core/url";
-import { MangaSource } from "../source";
-import { sortChapters } from "../provider-helpers";
+import { memoizeAsync } from "../core/cache";
+import { utcIso } from "../core/dates";
+import { getText, loadHtml, scriptContaining } from "../core/html";
+import { fetchJson, fetchText } from "../core/http";
+import { absUrl, isAbsoluteUrl, pathOf, queryParam, trimLeadingSlashes, withQuery } from "../core/url";
+import { MangaSource } from "../manga/source";
+import { sortChapters } from "../core/chapters";
 
 type SearchResponse = {
     total: number;
@@ -43,11 +43,11 @@ export abstract class GroupLe extends MangaSource {
 
     override readonly supportsMultiScanlator = true;
 
-    protected async searchManga(opts: QueryOptions): Promise<SearchResult[]> {
+    protected async searchTitles(query: string): Promise<SearchResult[]> {
         const url = withQuery(`${WEBSITE}/api/catalog/search`, {
             offset: "0",
             sortType: "RATING",
-            q: opts.query,
+            q: query,
         });
 
         const json = await fetchJson<SearchResponse>(url, { headers: this.apiHeaders() });
@@ -59,7 +59,7 @@ export abstract class GroupLe extends MangaSource {
         }));
     }
 
-    protected async findChapters(id: string): Promise<ChapterDetails[]> {
+    protected async findInstallments(id: string): Promise<ChapterDetails[]> {
         const html = await this.fetchHtml(`${WEBSITE}/${trimLeadingSlashes(id)}`);
         if (!html || html.includes("Запрещена публикация произведения по копирайту")) return [];
 

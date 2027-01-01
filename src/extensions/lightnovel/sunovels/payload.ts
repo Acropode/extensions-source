@@ -10,7 +10,7 @@ const NOVEL_PREFIX_RE = /^novel\//;
 const NON_DIGITS_RE = /\D/g;
 
 export class Provider extends LightNovelSource {
-    protected async searchNovels(query: string): Promise<NovelResult[] | null> {
+    protected async searchTitles(query: string): Promise<SearchResult[] | null> {
         const html = await fetchText(withQuery(`${WEBSITE}/search`, { page: "1", title: query }));
         if (html === null) return null;
 
@@ -22,7 +22,7 @@ export class Provider extends LightNovelSource {
         });
     }
 
-    protected async findChapters(_context: Context, id: string): Promise<NovelChapter[] | null> {
+    protected async findInstallments(id: string): Promise<NovelChapter[] | null> {
         const novelUrl = `${WEBSITE}/novel/${id}`;
         const html = await fetchText(novelUrl);
         if (html === null) return null;

@@ -1,9 +1,9 @@
 import { WEBSITE } from "virtual:manifest";
-import { memoizeAsync } from "../../core/cache";
-import { fetchJson } from "../../core/http";
-import { withQuery } from "../../core/url";
-import { MangaSource } from "../source";
-import { sortChapters } from "../provider-helpers";
+import { memoizeAsync } from "../core/cache";
+import { sortChapters } from "../core/chapters";
+import { fetchJson } from "../core/http";
+import { withQuery } from "../core/url";
+import { MangaSource } from "../manga/source";
 
 type MangaShort = {
     name: string;
@@ -51,20 +51,21 @@ type ConstantsResponse = {
     data?: { imageServers?: ImageServer[] };
 };
 
+const IMAGE_API_URL = "https://api.cdnlibs.org";
+
 export abstract class LibGroup extends MangaSource {
     protected abstract readonly siteId: number;
     protected abstract readonly apiUrl: string;
 
-    protected readonly imgApiUrl: string = "https://api.cdnlibs.org";
     private readonly getImgUrl = memoizeAsync(() => this.loadImgUrl());
 
     override readonly supportsMultiScanlator = true;
 
-    protected async searchManga(opts: QueryOptions): Promise<SearchResult[]> {
+    protected async searchTitles(query: string): Promise<SearchResult[]> {
         const url = withQuery(`${this.apiUrl}/api/manga`, {
             page: "1",
             "site_id[]": String(this.siteId),
-            q: opts.query,
+            q: query,
         });
 
         const json = await this.fetchApi<MangasPage>(url);
@@ -77,7 +78,7 @@ export abstract class LibGroup extends MangaSource {
         }));
     }
 
-    protected async findChapters(id: string): Promise<ChapterDetails[]> {
+    protected async findInstallments(id: string): Promise<ChapterDetails[]> {
         const json = await this.fetchApi<ChaptersResponse>(`${this.apiUrl}/api/manga/${id}/chapters`);
         const data = json?.data;
         if (!data?.length) return [];
@@ -128,7 +129,7 @@ export abstract class LibGroup extends MangaSource {
     }
 
     private async loadImgUrl(): Promise<string | null> {
-        const json = await this.fetchApi<ConstantsResponse>(`${this.imgApiUrl}/api/constants?fields[]=imageServers`);
+        const json = await this.fetchApi<ConstantsResponse>(`${IMAGE_API_URL}/api/constants?fields[]=imageServers`);
         const servers = json?.data?.imageServers?.filter((server) => server.site_ids.includes(this.siteId)) ?? [];
         const server = servers.find((candidate) => candidate.id === "compress") ?? servers[0];
 

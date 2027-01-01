@@ -1,4 +1,4 @@
-import { LibGroup } from "../../../_shared/manga/templates/libgroup";
+import { LibGroup } from "../../../_shared/templates/libgroup";
 
 export class Provider extends LibGroup {
     protected readonly siteId = 1;

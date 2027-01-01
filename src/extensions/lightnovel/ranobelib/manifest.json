@@ -1,0 +1,21 @@
+{
+    "id": "ranobelib",
+    "name": "RanobeLib",
+    "author": "Acropode",
+    "lang": "ru",
+    "website": "https://ranobelib.me",
+    "description": "RanobeLib — это русскоязычная платформа ранобэ",
+    "template": "libgroup",
+    "tags": [
+        "light-novel",
+        "reader"
+    ],
+    "caye": {
+        "version": 0,
+        "permissions": [
+            "http:*",
+            "cache"
+        ],
+        "siteUrlSetting": true
+    }
+}

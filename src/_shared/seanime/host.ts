@@ -1,4 +1,5 @@
 const HANDLE_TTL_MS = 60 * 60 * 1000;
+const CACHE_TTL_SECONDS = 60 * 60;
 
 const entries = new Map<string, { value: { kind: string; text: string }; expiresAt: number }>();
 
@@ -90,7 +91,7 @@ export const caye = {
     html: {
         parse(html: string): Selection {
             const $ = LoadDoc(html);
-            return { ...wrap($("html")), find: (selector) => wrap($(selector)) };
+            return Object.assign(wrap($("html")), { find: (selector: string) => wrap($(selector)) });
         },
         escape(text: string): string {
             return text.replace(/[&<>"']/g, (char) => ESCAPES[char]!);
@@ -104,8 +105,8 @@ export const caye = {
             const entry = entries.get(key);
             return entry && entry.expiresAt > Date.now() ? entry.value : undefined;
         },
-        async set({ key, value, ttlSeconds = 600 }: { key: string; value: { kind: string; text: string }; ttlSeconds?: number }) {
-            entries.set(key, { value, expiresAt: Date.now() + ttlSeconds * 1000 });
+        async set({ key, value, ttlSeconds = CACHE_TTL_SECONDS }: { key: string; value: { kind: string; text: string }; ttlSeconds?: number }) {
+            entries.set(key, { value, expiresAt: Date.now() + (ttlSeconds > 0 ? ttlSeconds : CACHE_TTL_SECONDS) * 1000 });
         },
     },
     async sleep(milliseconds: number): Promise<void> {

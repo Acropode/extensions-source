@@ -1,2 +1,2 @@
 export { cookieHeader } from "./cookies";
-export { fetchForm, fetchJson, fetchResponse, fetchText, request, requireJson } from "./fetch";
+export { fetchAccepted, fetchForm, fetchJson, fetchResponse, fetchText, request, requireJson, toJson } from "./fetch";

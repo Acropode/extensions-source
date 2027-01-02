@@ -16,6 +16,12 @@ export function unavailable(message = "Source is unavailable."): Failure {
     return failure("unavailable", message);
 }
 
+export function required<T>(value: T | null | undefined, message?: string): T {
+    if (value === null || value === undefined || value === "") throw unavailable(message);
+
+    return value;
+}
+
 function retryAfter(value: string | undefined): number {
     const seconds = Number(value);
     if (value && Number.isFinite(seconds)) return Math.max(0, Math.ceil(seconds));

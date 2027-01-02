@@ -1,4 +1,4 @@
-import { unavailable } from "../core/failure";
+import { failure, unavailable } from "../core/failure";
 import { CatalogSource, recall, sourceExpiry, store } from "../core/source";
 
 const TEXT_MEDIA_TYPE = "text/html";
@@ -52,7 +52,12 @@ export function textDelivery(findText: (id: string) => Promise<string>): Deliver
 }
 
 export abstract class LightNovelSource extends CatalogSource {
-    readonly delivery = textDelivery((id) => this.findChapterText(id));
+    readonly delivery = textDelivery(async (id) => {
+        const text = await this.findChapterText(id);
+        if (text === null) throw failure("unsupported", "This chapter is locked.");
 
-    protected abstract findChapterText(id: string): Promise<string>;
+        return text;
+    });
+
+    protected abstract findChapterText(id: string): Promise<string | null>;
 }

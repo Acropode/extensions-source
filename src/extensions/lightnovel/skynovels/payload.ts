@@ -1,6 +1,7 @@
 import { WEBSITE } from "virtual:manifest";
+import { required } from "../../../_shared/core/failure";
 import { formatHtml, markdownToHtml } from "../../../_shared/core/html/markdown";
-import { request } from "../../../_shared/core/http";
+import { fetchAccepted } from "../../../_shared/core/http";
 import type { RequestOptions } from "../../../_shared/core/http/fetch";
 import { parseJson } from "../../../_shared/core/json";
 import { recall, store } from "../../../_shared/core/source";
@@ -18,6 +19,7 @@ const VOLUME_RE = /volumen\s*(\d+)/i;
 const IMAGE_EXTENSION_RE = /\.\w+$/;
 const MEDIA_PATH_RE = /^\/v1\/media\/a\/([^/]+)\/?$/;
 const NO_CACHE = { "Cache-Control": "no-cache" };
+const HANDLED_STATUSES = [401, 404, 409];
 
 function apiUrl(path: string): string {
     return `${WEBSITE.replace(API_HOST_RE, "//api.")}/v1/${path}`;
@@ -34,10 +36,11 @@ function isExpired({ status, data }: ApiResult<unknown>): boolean {
 }
 
 async function requestApi<T>(path: string, options?: RequestOptions): Promise<ApiResult<T>> {
-    const res = await request(apiUrl(path), {
+    const url = apiUrl(path);
+    const res = await fetchAccepted(url, {
         ...options,
         headers: { Origin: WEBSITE, Referer: `${WEBSITE}/`, "User-Agent": USER_AGENT, ...options?.headers },
-    });
+    }, HANDLED_STATUSES);
 
     return { status: res.status, data: res.ok ? parseJson<T>(res.text()) : null };
 }
@@ -121,13 +124,14 @@ export class Provider extends LightNovelSource {
             requestApi<NovelResponse>(withQuery(`novels/${novelId}`, { include: "stats,volumes" })),
             requestApi<ChapterListResponse>(`novels/${novelId}/chapters`),
         ]);
-        if (!novel.data || !Array.isArray(chapters.data)) return null;
+        if (novel.status === 404 || chapters.status === 404) return null;
+        const list = required(Array.isArray(chapters.data) ? chapters.data : null);
 
         const volumeNumbers = new Map(
-            (novel.data.volumes ?? []).map((volume, index) => [volume.id, volume.title?.match(VOLUME_RE)?.[1] ?? String(index + 1)]),
+            (required(novel.data).volumes ?? []).map((volume, index) => [volume.id, volume.title?.match(VOLUME_RE)?.[1] ?? String(index + 1)]),
         );
 
-        return chapters.data.map((chapter) => {
+        return [...list].sort((a, b) => a.number - b.number).map((chapter) => {
             const volumeNumber = volumeNumbers.get(chapter.volume_id);
             const title = chapter.title || chapter.index_title || chapter.slug;
             const name = volumeNumber ? `Volumen ${volumeNumber}: ${title}` : title;
@@ -141,23 +145,25 @@ export class Provider extends LightNovelSource {
         });
     }
 
-    protected async findChapterText(id: string): Promise<string> {
+    protected async findChapterText(id: string): Promise<string | null> {
         let chapter = await openChapter(id, await getSession());
         if (!chapter || chapter.withheld === "key_required") {
             chapter = await openChapter(id, await saveSession(startSession), NO_CACHE);
         }
 
-        if (!chapter?.content?.paragraphs.length) {
-            if (chapter?.locked) throw { code: "needs-auth", message: "Este capítulo es VIP y está bloqueado." };
+        const { content, locked, title: heading, author_note: authorNote } = required(chapter);
+
+        if (!content?.paragraphs.length) {
+            if (locked) return null;
 
             return "";
         }
 
-        const { format, paragraphs } = chapter.content;
+        const { format, paragraphs } = content;
         const options = { resolveImage, lists: false };
-        const title = chapter.title ? formatHtml(`<h1>${chapter.title}</h1>`, options) : "";
+        const title = heading ? formatHtml(`<h1>${heading}</h1>`, options) : "";
         const body = format === "html" ? formatHtml(paragraphs.join("\n"), options) : markdownToHtml(paragraphs.join("\n"), options);
-        const note = chapter.author_note ? `<hr>${markdownToHtml(chapter.author_note, options)}` : "";
+        const note = authorNote ? `<hr>${markdownToHtml(authorNote, options)}` : "";
 
         return title + body + note;
     }

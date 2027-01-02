@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "fs";
+import { mkdirSync, rmSync, writeFileSync } from "fs";
 import { posix } from "path";
 import { DOMAINS, domainForDir, findExtensionDirs } from "../lib/domains";
 import { cayeId, readManifest } from "../lib/manifest";
@@ -10,6 +10,7 @@ async function buildExtension(dir: string) {
     const output = posix.join("dist", String(manifest.id));
     const cayeVersion = localVersion(dir, "caye");
 
+    rmSync(output, { recursive: true, force: true });
     mkdirSync(output, { recursive: true });
     if (domainForDir(dir).seanimeType) {
         const released = await seanimeManifest(dir, manifest, localVersion(dir, "seanime"));

@@ -14,6 +14,24 @@ export function videoSource(type: VideoSourceType, url: string, label: string, q
     return { url, type, quality: `${quality || "Auto"} - ${label}`, label, subtitles: [] };
 }
 
+export function numberDuplicates(labels: string[]): string[] {
+    const used = new Set<string>();
+
+    return labels.map((label) => {
+        let unique = label;
+        for (let count = 2; used.has(unique); count++) unique = `${label} (${count})`;
+        used.add(unique);
+
+        return unique;
+    });
+}
+
+function withUniqueQualities(videos: VideoSource[]): VideoSource[] {
+    const qualities = numberDuplicates(videos.map((video) => video.quality));
+
+    return videos.map((video, index) => ({ ...video, quality: qualities[index]! }));
+}
+
 export function emptyServer(server: string): EpisodeServer {
     return { server, headers: {}, videoSources: [] };
 }
@@ -68,7 +86,7 @@ export async function resolveEpisodeServer<T>(
 
     for (const name of candidates) {
         const collected = await collectSources(name, serversMap[name] ?? [], extract, errors);
-        if (collected.videoSources.length > 0) return { server: name, ...collected };
+        if (collected.videoSources.length > 0) return { server: name, ...collected, videoSources: withUniqueQualities(collected.videoSources) };
     }
     errors.rethrow();
 

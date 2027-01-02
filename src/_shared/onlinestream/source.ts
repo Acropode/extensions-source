@@ -1,5 +1,6 @@
 import { unavailable } from "../core/failure";
 import { extractorNames } from "./extractors";
+import { numberDuplicates } from "./provider-helpers";
 import { settleSome } from "../core/settle";
 import { CatalogSource, recall, sourceExpiry, stageText, store, toHandle } from "../core/source";
 import { originOf } from "../core/url";
@@ -127,7 +128,13 @@ export function videoDelivery(findServer: (episode: EpisodeDetails, server: stri
                 });
             }
 
-            return { items: __SEANIME__ ? items : items.sort((a, b) => heightOf(b) - heightOf(a)), state: "complete" };
+            const sorted = __SEANIME__ ? items : items.sort((a, b) => heightOf(b) - heightOf(a));
+            const labels = numberDuplicates(sorted.map((item) => item.tracks[0]?.label ?? "Auto"));
+
+            return {
+                items: sorted.map((item, index) => ({ ...item, tracks: item.tracks.map((track) => ({ ...track, label: labels[index] })) })),
+                state: "complete",
+            };
         },
 
         async resolve(_context, input) {

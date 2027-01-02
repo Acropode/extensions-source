@@ -15,7 +15,7 @@
         "export": "extractVidmoly"
     },
     "voe": {
-        "version": 0,
+        "version": 1,
         "file": "voe",
         "export": "extractVoe"
     }

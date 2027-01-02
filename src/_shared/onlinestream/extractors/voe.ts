@@ -1,4 +1,4 @@
-import { base64ToBinaryString, reverse, rot13, shiftChars } from "../../core/encoding";
+import { base64ToBinaryString, binaryStringToUtf8, reverse, rot13, shiftChars } from "../../core/encoding";
 import { firstText } from "../../core/html";
 import { fetchText } from "../../core/http";
 import { parseJson } from "../../core/json";
@@ -18,7 +18,7 @@ type Page = {
 
 const JSON_SCRIPT = 'script[type="application/json"]';
 const PAYLOAD_RE = /\["([\s\S]*)"\]/;
-const REDIRECT_RE = /window\.location\.href\s*=\s*'([^']+)';/;
+const REDIRECT_RE = /window\.location\.href\s*=\s*(["'])([^"']+)\1/;
 const NOISE_RE = /@\$|\^\^|~@|%\?|\*~|!!|#&|_/g;
 const CHAR_SHIFT = 3;
 
@@ -26,7 +26,7 @@ export function decryptVoePayload(payload: string): VoeData | null {
     const cleaned = rot13(payload).replace(NOISE_RE, "");
     const decoded = reverse(shiftChars(base64ToBinaryString(cleaned), CHAR_SHIFT));
 
-    return parseJson<VoeData>(base64ToBinaryString(decoded));
+    return parseJson<VoeData>(binaryStringToUtf8(base64ToBinaryString(decoded)));
 }
 
 async function fetchPage(url: string): Promise<Page | null> {
@@ -38,7 +38,7 @@ async function fetchPage(url: string): Promise<Page | null> {
 
 async function fetchPlayerPage(playerUrl: string): Promise<Page | null> {
     const page = await fetchPage(playerUrl);
-    const redirect = page ? REDIRECT_RE.exec(firstText(page.html, "script") ?? "")?.[1] : undefined;
+    const redirect = page ? REDIRECT_RE.exec(firstText(page.html, "script") ?? "")?.[2] : undefined;
 
     return redirect ? fetchPage(absUrl(redirect, playerUrl)) : page;
 }

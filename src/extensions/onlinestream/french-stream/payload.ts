@@ -39,11 +39,14 @@ export class Provider extends AnimeSource {
         const json = await this.fetchEpisodesData(id);
         if (!json) return [];
 
+        const url = `${WEBSITE}/index.php?newsid=${encodeURIComponent(id)}`;
         const episodeNumbers = new Set(episodeVersions(json).flatMap(([, episodes]) => Object.keys(episodes ?? {})));
 
         if (episodeNumbers.size === 0) {
-            const episodeId = JSON.stringify({ id, type: "movie" });
-            return [{ id: episodeId, number: 1, url: episodeId, title: "Film" }];
+            const film = await this.fetchFilmData(id);
+            if (Object.keys(film?.players ?? {}).length === 0) return [];
+
+            return [{ id: JSON.stringify({ id, type: "movie" }), number: 1, url, title: "Film" }];
         }
 
         const episodes = new Map<number, string>();
@@ -57,7 +60,7 @@ export class Provider extends AnimeSource {
             .sort(([a], [b]) => a - b)
             .map(([number, num]) => {
                 const episodeId = JSON.stringify({ id, type: "tv", num });
-                return { id: episodeId, number, url: episodeId, title: `Episode ${num}` };
+                return { id: episodeId, number, url, title: `Episode ${num}` };
             });
     }
 
@@ -73,7 +76,11 @@ export class Provider extends AnimeSource {
     }
 
     private fetchEpisodesData(id: string): Promise<EpisodesData | null> {
-        return this.cacheEpisodes(id, () => fetchJson<EpisodesData>(`${WEBSITE}/ep-data.php?id=${id}`));
+        return this.cacheEpisodes(id, () => fetchJson<EpisodesData>(`${WEBSITE}/ep-data.php?id=${encodeURIComponent(id)}`));
+    }
+
+    private fetchFilmData(id: string): Promise<FilmData | null> {
+        return this.cacheFilm(id, () => fetchJson<FilmData>(`${WEBSITE}/engine/ajax/film_api.php?id=${encodeURIComponent(id)}`));
     }
 
     private async getTvServers(episodeInfo: TvEpisodeId): Promise<ServersMap> {
@@ -93,7 +100,7 @@ export class Provider extends AnimeSource {
     }
 
     private async getMovieServers(episodeInfo: MovieEpisodeId): Promise<ServersMap> {
-        const json = await this.cacheFilm(episodeInfo.id, () => fetchJson<FilmData>(`${WEBSITE}/engine/ajax/film_api.php?id=${episodeInfo.id}`));
+        const json = await this.fetchFilmData(episodeInfo.id);
         const map: ServersMap = {};
 
         for (const [name, versions] of Object.entries(json?.players ?? {})) {

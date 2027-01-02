@@ -103,7 +103,7 @@ export async function fetchJson<T>(url: string, options?: RequestOptions): Promi
 
 export async function requireJson<T>(url: string, options?: RequestOptions): Promise<T> {
     const json = await fetchJson<T>(url, options);
-    if (!json) throw unavailable(`Could not load JSON from ${url}`);
+    if (!json) throw unavailable(`Could not load JSON from ${url.split("?")[0]}`);
 
     return json;
 }

@@ -25,6 +25,57 @@ npm run build src/extensions/manga/mangalib src/extensions/onlinestream/french-s
 
 Release assets are written to `dist/`.
 
+## Creating an extension
+
+1. Create `src/extensions/<domain>/<id>/`, where `<domain>` is `manga`, `lightnovel` or `onlinestream`.
+2. Add `manifest.json`, `payload.ts` and `icon.png` (256 KiB at most, see [Icons](#icons)).
+3. In `payload.ts`, export a `Provider` class that extends `MangaSource`, `LightNovelSource`, `AnimeSource` or a template from `src/_shared/templates/`.
+
+```json
+{
+    "id": "example",
+    "name": "Example",
+    "author": "Acropode",
+    "lang": "en",
+    "website": "https://example.com",
+    "description": "Example is an English manga platform",
+    "tags": [
+        "manga",
+        "reader"
+    ],
+    "caye": {
+        "version": 0,
+        "permissions": [
+            "http:*", 
+            "cache"
+        ],
+        "siteUrlSetting": true
+    },
+    "seanime": {
+        "version": 0
+    }
+}
+```
+
+| Field | Rules |
+| --- | --- |
+| `id` | Same as the directory name |
+| `lang` | A canonical language code, or a list of up to 16 |
+| `website` | Origin without a trailing slash |
+| `tags` | Only the general tags: `manga`, `light-novel`, `anime`, `movies`, `shows`, `reader`, `stream` and `adult`. |
+| `template` | Every template imported by `payload.ts` |
+| `servers` | Video extractors used by the extension, as named in `src/_shared/onlinestream/registry.json` |
+| `seanime` | Required for `manga` and `onlinestream` only |
+
+## Checks
+
+Run both before opening a pull request:
+
+```bash
+npm run typecheck
+npm run check
+```
+
 ## Icons
 
 Requires [Pillow](https://pypi.org/project/pillow) and [pyoxipng](https://pypi.org/project/pyoxipng) (+ [CairoSVG](https://pypi.org/project/CairoSVG) for SVG sources).

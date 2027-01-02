@@ -1,6 +1,6 @@
 {
     "vidzy": {
-        "version": 0,
+        "version": 1,
         "file": "vidzy",
         "export": "extractVidzy"
     },

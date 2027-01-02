@@ -7,6 +7,8 @@ import { noSources } from "../provider-helpers";
 const SRC_RE = /\bSRC\s*=\s*"(https?:[^"]+)"/;
 const ESCAPED_SLASH_RE = /\\\//g;
 const SEGMENT_RE = /^(?!#)\S+/gm;
+const URI_ATTRIBUTE_RE = /\bURI="([^"]+)"/g;
+const OTHER_SCHEME_RE = /^(?!https?:)[a-z][a-z\d+.-]*:/i;
 
 function sign(url: string, src: string): string {
     return withQuery(url, { s: queryParam(src, "s") ?? "", e: queryParam(src, "e") ?? "" });
@@ -17,7 +19,10 @@ async function signPlaylist(source: VideoSource, src: string): Promise<VideoSour
     const playlist = await fetchText(url);
     if (!isPlaylist(playlist)) return null;
 
-    const signed = playlist.replace(SEGMENT_RE, (segment) => sign(absUrl(segment, url), src));
+    const signUri = (uri: string) => (OTHER_SCHEME_RE.test(uri) ? uri : sign(absUrl(uri, url), src));
+    const signed = playlist
+        .replace(SEGMENT_RE, signUri)
+        .replace(URI_ATTRIBUTE_RE, (_, uri: string) => `URI="${signUri(uri)}"`);
 
     return { ...source, url: `data:application/vnd.apple.mpegurl,${encodeURIComponent(signed)}#.m3u8` };
 }

@@ -5,6 +5,7 @@ import { parseJson } from "./json";
 const CACHE_TTL_SECONDS = 15 * 60;
 const NAME_TTL_SECONDS = 24 * 60 * 60;
 const SOURCE_TTL_MS = 60 * 60 * 1000;
+const CHUNK_BYTES = 1024 * 1024;
 
 export function toRef(type: string, nativeId: string): Ref {
     return { providerId: PROVIDER_ID, type, nativeId };
@@ -44,6 +45,25 @@ export async function toHandle(url: string, headers: Record<string, string>): Pr
     if (!handle) throw unavailable();
 
     return handle;
+}
+
+export async function stageText(text: string, mediaType: string): Promise<Handle> {
+    const bytes = new TextEncoder().encode(text);
+    let id: string | undefined;
+    let offset = 0;
+
+    for (;;) {
+        const chunk = bytes.subarray(offset, offset + CHUNK_BYTES);
+        offset += chunk.length;
+        const final = offset >= bytes.length;
+        const output = await caye.stage({ id, data: caye.encoding.base64.encode(chunk), ...(final ? { mediaType, final } : {}) });
+        id = output.id;
+
+        if (!final) continue;
+        if (!output.handle) throw unavailable();
+
+        return output.handle;
+    }
 }
 
 export async function rememberNames(records: SourceRecords): Promise<SourceRecords> {

@@ -1,11 +1,12 @@
 import { unavailable } from "../core/failure";
 import { extractorNames } from "./extractors";
 import { settleSome } from "../core/settle";
-import { CatalogSource, recall, sourceExpiry, store, toHandle } from "../core/source";
+import { CatalogSource, recall, sourceExpiry, stageText, store, toHandle } from "../core/source";
 import { originOf } from "../core/url";
 
 const EXPIRY_PARAM_RE = /[?&](?:e|exp|expires)=(\d{10})(?!\d)/g;
 const EXPIRY_MARGIN_MS = 60 * 1000;
+const HLS_MEDIA_TYPE = "application/vnd.apple.mpegurl";
 
 function serverNames(): string[] {
     const names = extractorNames();
@@ -71,6 +72,14 @@ function findVideo(id: string, server: string, videos: VideoSource[]): VideoSour
     return videos[ids.findIndex((candidate) => candidate.startsWith(withoutHost))];
 }
 
+function openVideo(url: string, headers: Record<string, string>): Promise<Handle> {
+    if (__SEANIME__ || !url.startsWith("data:")) return toHandle(url, headers);
+
+    const playlist = decodeURIComponent(url.slice(url.indexOf(",") + 1, url.lastIndexOf("#")));
+
+    return stageText(playlist, HLS_MEDIA_TYPE);
+}
+
 function toSource(id: string, server: string, video: VideoSource): Source {
     return {
         id,
@@ -128,7 +137,7 @@ export function videoDelivery(findServer: (episode: EpisodeDetails, server: stri
             const video = findVideo(input.sourceId, server, result.videoSources);
             if (!video) throw unavailable("Source not found.");
 
-            const handle = await toHandle(video.url, (video as HostedVideoSource).headers ?? result.headers);
+            const handle = await openVideo(video.url, (video as HostedVideoSource).headers ?? result.headers);
 
             return { ...toSource(input.sourceId, result.server, video), expiresAt: earliest(handle.expiresAt, video.url), handle };
         },

@@ -19,7 +19,7 @@ type TextNode = {
 
 type TextResponse = {
     data?: {
-        content?: string | TextNode;
+        content?: string | TextNode | null;
         attachments?: Attachment[];
     };
 };
@@ -68,7 +68,7 @@ export abstract class LibGroupNovel extends LibGroup {
     private async findChapterText(id: string): Promise<string> {
         const json = await this.fetchApi<TextResponse>(`${this.apiUrl}/api/manga/${id}`);
         const content = json?.data?.content;
-        if (typeof content !== "object") return content ?? "";
+        if (!content || typeof content === "string") return content || "";
 
         return toHtml(content, json?.data?.attachments ?? []);
     }

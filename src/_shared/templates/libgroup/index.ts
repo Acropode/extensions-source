@@ -8,7 +8,7 @@ type MangaShort = {
     name: string;
     rus_name?: string | null;
     slug_url: string;
-    cover: { default?: string | null };
+    cover?: { default?: string | null } | null;
 };
 
 type MangasPage = {
@@ -18,13 +18,13 @@ type MangasPage = {
 type ChapterBranch = {
     branch_id: number | null;
     created_at: string;
-    teams: { name: string }[];
-    user: { username: string };
+    teams?: { name: string }[] | null;
+    user?: { username?: string | null } | null;
     restricted_view?: { is_open: boolean } | null;
 };
 
 type Chapter = {
-    branches: ChapterBranch[];
+    branches?: ChapterBranch[] | null;
     name: string | null;
     number: string;
     volume: string;
@@ -53,7 +53,7 @@ export abstract class LibGroup extends CatalogSource {
             id: manga.slug_url,
             title: manga.rus_name || manga.name,
             synonyms: manga.rus_name && manga.name !== manga.rus_name ? [manga.name] : undefined,
-            image: manga.cover.default ?? undefined,
+            image: manga.cover?.default ?? undefined,
         }));
     }
 
@@ -63,7 +63,7 @@ export abstract class LibGroup extends CatalogSource {
         if (!data?.length) return [];
 
         const chapters = data.flatMap((chapter) =>
-            (chapter.branches.length > 0 ? chapter.branches : [null]).flatMap((branch) => {
+            (chapter.branches?.length ? chapter.branches : [null]).flatMap((branch) => {
                 const details = this.toChapterDetails(id, chapter, branch);
 
                 return details ? [details] : [];
@@ -88,7 +88,7 @@ export abstract class LibGroup extends CatalogSource {
             url: `${WEBSITE}/ru/${slug}/read/v${chapter.volume}/c${chapter.number}`,
             title,
             chapter: chapter.number,
-            scanlator: branch?.teams[0]?.name ?? branch?.user.username,
+            scanlator: branch?.teams?.[0]?.name ?? branch?.user?.username ?? undefined,
             updatedAt: branch?.created_at,
         };
     }

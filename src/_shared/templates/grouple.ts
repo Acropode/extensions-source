@@ -1,5 +1,4 @@
 import { WEBSITE } from "virtual:manifest";
-import { memoizeAsync } from "../core/cache";
 import { utcIso } from "../core/dates";
 import { getText, loadHtml, scriptContaining } from "../core/html";
 import { fetchJson, fetchText } from "../core/http";
@@ -34,13 +33,6 @@ function extractUserHash(html: string): string | null {
 export abstract class GroupLe extends MangaSource {
     protected abstract readonly siteId: number;
 
-    private userHash: string | null = null;
-    private readonly loadUserHash = memoizeAsync(async (slug: string) => {
-        const html = await this.fetchHtml(`${WEBSITE}/${slug}`).catch(() => null);
-
-        return html ? extractUserHash(html) : null;
-    });
-
     override readonly supportsMultiScanlator = true;
 
     protected async searchTitles(query: string): Promise<SearchResult[]> {
@@ -65,7 +57,6 @@ export abstract class GroupLe extends MangaSource {
 
         const $ = loadHtml(html);
         const title = getText($(".cr-hero-names__main").first());
-        const searchParams = this.chapterSearchParams(html);
 
         const chapters: Omit<ChapterDetails, "index">[] = [];
 
@@ -79,11 +70,11 @@ export abstract class GroupLe extends MangaSource {
             const scanlator = this.scanlatorFromTitle(row.find("a.chapter-link[title]").first().attr("title"));
             const name = this.cleanChapterName(getText(row.find("a.chapter-link").first()) || href, title, chapterNumber);
 
-            const chapterId = `${isAbsoluteUrl(href) ? pathOf(href) : href}${searchParams}`;
+            const chapterId = pathOf(href);
 
             chapters.push({
                 id: chapterId,
-                url: absUrl(chapterId, WEBSITE),
+                url: withQuery(absUrl(chapterId, WEBSITE), { mtr: "true" }),
                 title: name || `Глава ${chapterNumber}`,
                 chapter: chapterNumber,
                 scanlator,
@@ -156,25 +147,18 @@ export abstract class GroupLe extends MangaSource {
         }
 
         const url = isAbsoluteUrl(value) ? value : `${WEBSITE}/${trimLeadingSlashes(value)}`;
-        const hash = queryParam(url, "d") || (await this.resolveUserHash(pathOf(url)));
+        const hash = (await this.resolveUserHash(pathOf(url))) ?? queryParam(url, "d");
 
         return withQuery(url, { mtr: "true", ...(hash ? { d: hash } : {}) });
     }
 
-    private resolveUserHash(pathname: string): Promise<string | null> {
-        if (this.userHash) return Promise.resolve(this.userHash);
-
+    private async resolveUserHash(pathname: string): Promise<string | null> {
         const slug = pathname.split("/").filter(Boolean)[0];
-        if (!slug) return Promise.resolve(null);
+        if (!slug) return null;
 
-        return this.loadUserHash(slug);
-    }
+        const html = await this.fetchHtml(`${WEBSITE}/${slug}`).catch(() => null);
 
-    private chapterSearchParams(html: string): string {
-        const hash = extractUserHash(html);
-        if (hash) this.userHash = hash;
-
-        return hash ? `?d=${hash}&mtr=true` : "?mtr=true";
+        return html ? extractUserHash(html) : null;
     }
 
     private htmlHeaders(): Record<string, string> {

@@ -6,6 +6,8 @@ import { domainForDir } from "../lib/domains";
 import { Manifest, languages, seanimeId, cayeId, seanimeLang } from "../lib/manifest";
 import { buildCayeBundle, buildSeanimePayload } from "./payload";
 
+const ARCHIVE_DATE = new Date(1980, 0, 1);
+
 type CayeSettings = { permissions: string[]; siteUrlSetting?: boolean; connectionFields?: object[] };
 
 export function releaseTag(manifest: Manifest): string {
@@ -81,5 +83,5 @@ export async function cayeArchive(dir: string, manifest: Manifest, version: stri
         "backend.js.map": map,
         LICENSE: readFileSync("LICENSE"),
         "assets/icon.png": readFileSync(posix.join(dir, "icon.png")),
-    });
+    }, { mtime: ARCHIVE_DATE });
 }

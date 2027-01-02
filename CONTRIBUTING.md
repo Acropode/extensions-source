@@ -35,7 +35,6 @@ Release assets are written to `dist/`.
 {
     "id": "example",
     "name": "Example",
-    "author": "Acropode",
     "lang": "en",
     "website": "https://example.com",
     "description": "Example is an English manga platform",

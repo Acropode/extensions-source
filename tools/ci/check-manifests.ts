@@ -112,7 +112,7 @@ async function main() {
                 seanimeIds.add(id);
             }
 
-            for (const field of ["name", "author", "description"]) {
+            for (const field of ["name", "description"]) {
                 if (!asString(manifest[field])) fail(manifestPath, `is missing "${field}"`);
             }
             if (languages(manifest).length === 0 || languages(manifest).some((lang) => !asString(lang))) {

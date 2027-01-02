@@ -37,7 +37,7 @@ export async function seanimeManifest(dir: string, manifest: Manifest, version: 
         name: manifest.name,
         description: manifest.description,
         manifestURI: releaseUrl(manifest, `${manifest.id}.json`),
-        author: manifest.author,
+        author: PUBLISHER,
         version,
         type: domainForDir(dir).seanimeType,
         language: "javascript",

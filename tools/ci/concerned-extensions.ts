@@ -5,7 +5,7 @@ import { declaredItems, readManifest } from "../lib/manifest";
 import { readRegistry } from "../lib/registry";
 
 const REBUILD_ALL_FILES = ["tsconfig.json", "src/tsconfig.json", "package.json", "package-lock.json", TEMPLATES_REGISTRY];
-const REBUILD_ALL_PREFIXES = ["tools/build/", "tools/lib/", `${CORE_ROOT}/`, "src/_shared/caye/", "src/_shared/seanime/"];
+const REBUILD_ALL_PREFIXES = ["tools/build/", "tools/ci/", "tools/lib/", `${CORE_ROOT}/`, "src/_shared/caye/", "src/_shared/seanime/"];
 
 const base = process.argv[2];
 const changedFiles = base ? gitChangedFiles(base) : [];

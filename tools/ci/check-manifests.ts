@@ -1,13 +1,22 @@
-import { existsSync, readFileSync } from "fs";
+import { unzipSync } from "fflate";
+import { existsSync, readFileSync, statSync } from "fs";
 import { basename, join } from "path";
 import { Script } from "vm";
-import { buildCayeBundle, buildSeanimePayload } from "../build/payload";
+import { cayeArchive } from "../build/assets";
+import { buildSeanimePayload } from "../build/payload";
 import { DOMAINS, EXTRACTORS_REGISTRY, TEMPLATES_REGISTRY, findExtensionDirs } from "../lib/domains";
-import { declaredIds, isValidVersion, isValidWebsite, languages, manifestFile, readManifest, seanimeId, targetVersion } from "../lib/manifest";
+import { Manifest, declaredIds, isValidVersion, isValidWebsite, languages, manifestFile, readManifest, seanimeId, targetVersion } from "../lib/manifest";
 import { Registry, readRegistry } from "../lib/registry";
 
 const TEMPLATE_IMPORT_RE = /_shared\/templates\/([\w-]+)/g;
 const SEANIME_ID_RE = /^[a-zA-Z][a-zA-Z0-9-]{0,39}$/;
+const TAG_RE = /^[a-z0-9-]{1,32}$/;
+const MAX_TAGS = 12;
+const MAX_LANGUAGES = 16;
+const KIB = 1024;
+const MAX_ICON_BYTES = 256 * KIB;
+const MAX_ARCHIVE_BYTES = 32 * 1024 * KIB;
+const MAX_ENTRY_BYTES: Record<string, number> = { "backend.js": 2 * 1024 * KIB, "backend.js.map": 1024 * KIB };
 const seanimeIds = new Set<string>();
 const ids = new Set<string>();
 
@@ -44,6 +53,31 @@ function checkRegistry(path: string): Registry {
     }
 
     return registry;
+}
+
+function isCanonicalLanguage(lang: string): boolean {
+    try {
+        return Intl.getCanonicalLocales(lang)[0] === lang;
+    } catch {
+        return false;
+    }
+}
+
+function checkTags(file: string, tags: unknown): void {
+    if (tags === undefined) return;
+    if (!Array.isArray(tags) || tags.length > MAX_TAGS || new Set(tags).size !== tags.length || !tags.every((tag) => TAG_RE.test(asString(tag)))) {
+        fail(file, `has invalid "tags" (up to ${MAX_TAGS} unique lowercase words of 1 to 32 characters)`);
+    }
+}
+
+async function checkArchive(file: string, dir: string, manifest: Manifest): Promise<void> {
+    const archive = await cayeArchive(dir, manifest, "0.0.0");
+    if (archive.length > MAX_ARCHIVE_BYTES) fail(file, `builds an archive of ${archive.length} bytes, above ${MAX_ARCHIVE_BYTES}`);
+
+    for (const [name, content] of Object.entries(unzipSync(archive))) {
+        const limit = MAX_ENTRY_BYTES[name];
+        if (limit !== undefined && content.length > limit) fail(file, `builds "${name}" of ${content.length} bytes, above ${limit}`);
+    }
 }
 
 async function main() {
@@ -85,7 +119,15 @@ async function main() {
             if (!isValidWebsite(manifest.website)) {
                 fail(manifestPath, `has website "${asString(manifest.website)}" which is not a valid origin without trailing slash`);
             }
-            if (!existsSync(join(dir, "icon.png"))) fail(manifestPath, `has no "icon.png" in ${dir}`);
+            const icon = join(dir, "icon.png");
+            if (!existsSync(icon)) fail(manifestPath, `has no "icon.png" in ${dir}`);
+            else if (statSync(icon).size > MAX_ICON_BYTES) fail(manifestPath, `has "icon.png" above ${MAX_ICON_BYTES} bytes`);
+
+            const langs = languages(manifest);
+            if (langs.length > MAX_LANGUAGES || new Set(langs).size !== langs.length || !langs.every(isCanonicalLanguage)) {
+                fail(manifestPath, `has invalid "lang" (up to ${MAX_LANGUAGES} unique canonical codes)`);
+            }
+            checkTags(manifestPath, manifest.tags);
 
             for (const id of declaredIds(manifest, "template")) {
                 if (!templates[id]) fail(manifestPath, `declares unknown template "${id}"`);
@@ -101,7 +143,7 @@ async function main() {
 
             try {
                 if (seanime) new Script(await buildSeanimePayload(dir, manifest), { filename: manifestPath });
-                await buildCayeBundle(dir, manifest);
+                await checkArchive(manifestPath, dir, manifest);
             } catch (error) {
                 fail(manifestPath, `cannot be built: ${error instanceof Error ? error.message : error}`);
             }

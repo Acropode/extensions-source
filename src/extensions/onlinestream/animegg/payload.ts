@@ -1,5 +1,5 @@
 import { WEBSITE } from "virtual:manifest";
-import { decodeEntities, normalizeText } from "../../../_shared/core/html";
+import { getText, loadHtml, normalizeText, toArray } from "../../../_shared/core/html";
 import { fetchText } from "../../../_shared/core/http";
 import { absUrl } from "../../../_shared/core/url";
 import { emptyServer, resolveEpisodeServer } from "../../../_shared/onlinestream/provider-helpers";
@@ -13,14 +13,24 @@ const VERSIONS = [
     { tab: "raw-Animegg", label: "RAW" },
 ] as const;
 
-const SEARCH_RE = /<a href="(\/series\/[^"]+)" class="mse">[\s\S]*?<h2>([\s\S]*?)<\/h2>/g;
-const EPISODE_RE = /<a href="([^"]+)" class="anm_det_pop">[\s\S]*?<strong>(.*?)<\/strong>[\s\S]*?<i class="anititle">(.*?)<\/i>/g;
 const EPISODE_SLUG_RE = /-episode-(\d+)/;
 const TRAILING_NUMBER_RE = /(\d+)$/;
 const QUOTES_RE = /['’`´"“”]/g;
 const PUNCTUATION_RE = /[:;!?.,/\\|()\[\]{}<>~@#$%^&*_+=–—-]+/g;
 const ORDINAL_SEASON_RE = /\b(\d+)(?:st|nd|rd|th)\s+season\b/gi;
 const NUMBERED_SEASON_RE = /\bseason\s+(\d+)\b/gi;
+
+function findNear(anchor: Selection, selector: string): string {
+    let node = anchor;
+
+    while (node.length() > 0 && node.find("a.anm_det_pop").length() <= 1) {
+        const match = node.find(selector).first();
+        if (match.length() > 0) return getText(match);
+        node = node.parent();
+    }
+
+    return "";
+}
 
 function sanitizeQuery(text: string): string {
     return normalizeText(text.replace(QUOTES_RE, "").replace(PUNCTUATION_RE, " "));
@@ -63,13 +73,18 @@ export class Provider extends AnimeSource {
         const html = await fetchText(`${WEBSITE}/series/${id}`);
         if (!html) return [];
 
-        return [...html.matchAll(EPISODE_RE)]
-            .map(([, href = "", label = "", title = ""]) => ({
-                id: href,
-                number: parseInt(EPISODE_SLUG_RE.exec(href)?.[1] || TRAILING_NUMBER_RE.exec(label)?.[1] || "0", 10),
-                url: absUrl(href, `${WEBSITE}/`),
-                title: decodeEntities(title).trim(),
-            }))
+        return toArray(loadHtml(html)("a.anm_det_pop[href]"))
+            .map((anchor) => {
+                const href = anchor.attr("href") ?? "";
+                const label = findNear(anchor, "strong");
+
+                return {
+                    id: href,
+                    number: parseInt(EPISODE_SLUG_RE.exec(href)?.[1] || TRAILING_NUMBER_RE.exec(label)?.[1] || "0", 10),
+                    url: absUrl(href, `${WEBSITE}/`),
+                    title: findNear(anchor, "i.anititle"),
+                };
+            })
             .sort((a, b) => a.number - b.number);
     }
 
@@ -77,8 +92,9 @@ export class Provider extends AnimeSource {
         const html = await fetchText(absUrl(episode.id, `${WEBSITE}/`));
         if (!html) return emptyServer(server);
 
+        const $ = loadHtml(html);
         const entries = VERSIONS.flatMap(({ tab, label }) => {
-            const src = new RegExp(`<div id="${tab}"[^>]*>\\s*<iframe src="([^"]*)"`).exec(html)?.[1];
+            const src = $(`div#${tab} iframe[src]`).first().attr("src");
 
             return src ? [{ url: absUrl(src, `${WEBSITE}/`), label }] : [];
         });
@@ -91,11 +107,11 @@ export class Provider extends AnimeSource {
         const html = await fetchText(`${WEBSITE}/search/?q=${encodeURIComponent(query)}`);
         if (!html) return [];
 
-        return [...html.matchAll(SEARCH_RE)].map(([, path = "", title = ""]) => ({
-            id: path.replace("/series/", ""),
-            title: decodeEntities(title).trim(),
-            url: `${WEBSITE}${path}`,
-            subOrDub: "both",
-        }));
+        return toArray(loadHtml(html)('a.mse[href^="/series/"]')).flatMap((anchor) => {
+            const path = anchor.attr("href") ?? "";
+            const title = getText(anchor.find("h2").first());
+
+            return title ? [{ id: path.replace("/series/", ""), title, url: `${WEBSITE}${path}`, subOrDub: "both" as const }] : [];
+        });
     }
 }

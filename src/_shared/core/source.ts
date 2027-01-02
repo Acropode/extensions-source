@@ -24,10 +24,16 @@ export async function recall<T>(key: string): Promise<T | null> {
     return entry?.kind === "text" ? parseJson<T>(entry.text) : null;
 }
 
-export async function store<T>(key: string, load: () => Promise<T>, isEmpty: (value: T) => boolean): Promise<T> {
+export async function store<T>(
+    key: string,
+    load: () => Promise<T>,
+    isEmpty: (value: T) => boolean,
+    maxTtl: (value: T) => number = () => CACHE_TTL_SECONDS,
+): Promise<T> {
     const value = await load();
-    if (!isEmpty(value)) {
-        await caye.cache.set({ key, value: { kind: "text", text: JSON.stringify(value) }, ttlSeconds: CACHE_TTL_SECONDS }).catch(() => {});
+    const ttlSeconds = Math.floor(Math.min(CACHE_TTL_SECONDS, maxTtl(value)));
+    if (!isEmpty(value) && ttlSeconds > 0) {
+        await caye.cache.set({ key, value: { kind: "text", text: JSON.stringify(value) }, ttlSeconds }).catch(() => {});
     }
 
     return value;

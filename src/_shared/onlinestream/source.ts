@@ -2,6 +2,10 @@ import { unavailable } from "../core/failure";
 import { extractorNames } from "./extractors";
 import { settleSome } from "../core/settle";
 import { CatalogSource, recall, sourceExpiry, store, toHandle } from "../core/source";
+import { originOf } from "../core/url";
+
+const EXPIRY_PARAM_RE = /[?&](?:e|exp|expires)=(\d{10})(?!\d)/g;
+const EXPIRY_MARGIN_MS = 60 * 1000;
 
 function serverNames(): string[] {
     const names = extractorNames();
@@ -21,12 +25,58 @@ function heightOf(source: Source): number {
     return parseInt(source.tracks[0]?.label ?? "", 10) || 0;
 }
 
+function urlExpiry(url: string): number {
+    let text = url;
+    try {
+        text = decodeURIComponent(url);
+    } catch {}
+
+    let expiry = Infinity;
+    for (const [, seconds] of text.matchAll(EXPIRY_PARAM_RE)) expiry = Math.min(expiry, Number(seconds) * 1000);
+
+    return expiry;
+}
+
+function secondsLeft({ videoSources }: EpisodeServer): number {
+    const expiry = Math.min(...videoSources.map((video) => urlExpiry(video.url)));
+
+    return (expiry - EXPIRY_MARGIN_MS - Date.now()) / 1000;
+}
+
+function earliest(date: string | undefined, url: string): string | undefined {
+    const expiry = urlExpiry(url);
+
+    return expiry < Date.parse(date ?? "") ? new Date(expiry).toISOString() : date;
+}
+
+function sourceIds(server: string, videos: VideoSource[]): string[] {
+    const counts: Record<string, number> = {};
+
+    return videos.map((video) => {
+        const host = originOf(video.url)?.split("//")[1] ?? "";
+        const id = [server, ...[audioOf(video), video.quality, host].map(encodeURIComponent)].join("|");
+        const count = (counts[id] = (counts[id] ?? 0) + 1);
+
+        return count > 1 ? `${id}|${count}` : id;
+    });
+}
+
+function findVideo(id: string, server: string, videos: VideoSource[]): VideoSource | undefined {
+    const ids = sourceIds(server, videos);
+    const exact = ids.indexOf(id);
+    if (exact !== -1) return videos[exact];
+
+    const withoutHost = `${id.split("|").slice(0, 3).join("|")}|`;
+
+    return videos[ids.findIndex((candidate) => candidate.startsWith(withoutHost))];
+}
+
 function toSource(id: string, server: string, video: VideoSource): Source {
     return {
         id,
         origin: video.type === "m3u8" ? "hls" : "http",
         capabilities: ["video"],
-        expiresAt: sourceExpiry(),
+        expiresAt: earliest(sourceExpiry(), video.url),
         tracks: [{ id: "main", kind: "video", language: "und", label: video.quality }],
         ranges: [],
         choices: { server: __SEANIME__ ? server : id.split("|")[0]!, audio: audioOf(video), quality: "auto" },
@@ -37,12 +87,13 @@ export function videoDelivery(findServer: (episode: EpisodeDetails, server: stri
     async function loadVideos(id: string, server: string): Promise<EpisodeServer> {
         const key = `videos:${server}:${id}`;
         const cached = __SEANIME__ ? null : await recall<EpisodeServer>(key);
-        if (cached) return cached;
+        if (cached && secondsLeft(cached) > 0) return cached;
 
         return store(
             key,
             () => findServer({ id, number: 0, url: "" }, server),
             (result) => result.videoSources.length === 0,
+            secondsLeft,
         );
     }
 
@@ -58,10 +109,12 @@ export function videoDelivery(findServer: (episode: EpisodeDetails, server: stri
             const items: Source[] = [];
 
             for (const { server, result } of found) {
+                const ids = sourceIds(server, result.videoSources);
+
                 result.videoSources.forEach((video, index) => {
                     if (seen.has(video.url)) return;
                     seen.add(video.url);
-                    items.push(toSource(`${server}|${index}`, result.server, video));
+                    items.push(toSource(ids[index]!, result.server, video));
                 });
             }
 
@@ -69,14 +122,15 @@ export function videoDelivery(findServer: (episode: EpisodeDetails, server: stri
         },
 
         async resolve(_context, input) {
-            const [server = "", index = ""] = input.sourceId.split("|");
-            const result = (await recall<EpisodeServer>(`videos:${server}:${input.ref.nativeId}`)) ?? (await loadVideos(input.ref.nativeId, server));
-            const video = result.videoSources[Number(index)];
+            const server = input.sourceId.split("|")[0] ?? "";
+            const cached = await recall<EpisodeServer>(`videos:${server}:${input.ref.nativeId}`);
+            const result = cached && secondsLeft(cached) > 0 ? cached : await loadVideos(input.ref.nativeId, server);
+            const video = findVideo(input.sourceId, server, result.videoSources);
             if (!video) throw unavailable("Source not found.");
 
             const handle = await toHandle(video.url, result.headers);
 
-            return { ...toSource(input.sourceId, result.server, video), expiresAt: handle.expiresAt, handle };
+            return { ...toSource(input.sourceId, result.server, video), expiresAt: earliest(handle.expiresAt, video.url), handle };
         },
 
         choices(installments): SourceListResult["choices"] {

@@ -22,6 +22,15 @@ export function required<T>(value: T | null | undefined, message?: string): T {
     return value;
 }
 
+export function retryOnRefusal<T>(load: (renew: boolean) => Promise<T>): Promise<T> {
+    return load(false).catch((error: Failure) => {
+        const refused = error.code !== "challenge" && (error.status === 401 || error.status === 403);
+        if (!refused) throw error;
+
+        return load(true);
+    });
+}
+
 function retryAfter(value: string | undefined): number {
     const seconds = Number(value);
     if (value && Number.isFinite(seconds)) return Math.max(0, Math.ceil(seconds));

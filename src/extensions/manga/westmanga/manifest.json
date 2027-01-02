@@ -10,7 +10,7 @@
         "reader"
     ],
     "caye": {
-        "version": 0,
+        "version": 1,
         "permissions": [
             "http:*",
             "cache"
@@ -18,6 +18,6 @@
         "siteUrlSetting": true
     },
     "seanime": {
-        "version": 0
+        "version": 1
     }
 }

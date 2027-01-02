@@ -1,4 +1,5 @@
 import { WEBSITE } from "virtual:manifest";
+import { retryOnRefusal } from "../../../_shared/core/failure";
 import { fetchJson } from "../../../_shared/core/http";
 import { absUrl, withQuery } from "../../../_shared/core/url";
 import { sortChapters } from "../../../_shared/core/chapters";
@@ -36,7 +37,7 @@ export class Provider extends MangaSource {
                 url: `${WEBSITE}/view/${chapter.slug}`,
                 title: `Chapter ${chapter.number}`,
                 chapter: chapter.number,
-                updatedAt: new Date(chapter.updated_at.time * 1000).toISOString(),
+                updatedAt: chapter.updated_at?.time ? new Date(chapter.updated_at.time * 1000).toISOString() : undefined,
             })),
         );
     }
@@ -52,7 +53,7 @@ export class Provider extends MangaSource {
     }
 
     private async fetchApi<T>(url: string): Promise<T | null> {
-        return (await this.requestApi<T>(url, false).catch(() => null)) ?? this.requestApi<T>(url, true);
+        return retryOnRefusal((renew) => this.requestApi<T>(url, renew));
     }
 
     private async requestApi<T>(url: string, refreshToken: boolean): Promise<T | null> {

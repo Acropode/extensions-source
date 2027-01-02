@@ -4,7 +4,7 @@ export type ContentsResponse = {
 
 export type ComicResponse = {
     data?: {
-        chapters: { slug: string; number: string; updated_at: { time: number } }[];
+        chapters: { slug: string; number: string; updated_at?: { time?: number | null } | null }[];
     };
 };
 

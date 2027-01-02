@@ -23,6 +23,12 @@ function writeJson(file: string, value: unknown): void {
     writeFileSync(file, JSON.stringify(value, null, 4) + "\n");
 }
 
+function withDigestPrefix(entry: CayeEntry): CayeEntry {
+    const digest = String(entry.digest);
+
+    return digest.startsWith("sha256:") ? entry : { ...entry, digest: `sha256:${digest}` };
+}
+
 function lastSource(target: string): string | undefined {
     const message = execFileSync("git", ["-C", target, "log", "-1", "--grep=^Source: ", "--format=%B"], { encoding: "utf-8" });
     return message.match(/^Source: ([0-9a-f]{40})$/m)?.[1];
@@ -86,7 +92,7 @@ async function main() {
             }
 
             if (publishedCaye && publishedCaye.version === cayeVersion) {
-                caye.push(publishedCaye);
+                caye.push(withDigestPrefix(publishedCaye));
             } else {
                 const file = `${cayeId(manifest)}-${cayeVersion}.zip`;
                 const archive = await cayeArchive(dir, manifest, cayeVersion);
@@ -96,7 +102,7 @@ async function main() {
                     name: manifest.name,
                     version: cayeVersion,
                     url: releaseUrl(manifest, file),
-                    digest: createHash("sha256").update(archive).digest("hex"),
+                    digest: `sha256:${createHash("sha256").update(archive).digest("hex")}`,
                     publisher: PUBLISHER,
                     sdk: SDK,
                     notes: manifest.description,

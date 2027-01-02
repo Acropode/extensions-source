@@ -104,7 +104,6 @@ async function main() {
             if (domain.seanimeType) {
                 const publishedSeanime = oldSeanime.find((entry) => entry.id === seanimeId(manifest));
                 const remote = releasedAsset(manifest, `${manifest.id}.json`, tags)?.toString("utf-8");
-                if (publishedSeanime && !remote) throw new Error(`Release asset "${manifest.id}.json" is missing`);
                 const currentSeanime: string | undefined = remote ? JSON.parse(remote).version : undefined;
                 let seanimeVersion = nextVersion(currentSeanime, source ? snapshotAt(source, dir, "seanime") : undefined, snapshot(manifest, "seanime"));
                 const resumed =

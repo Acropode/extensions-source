@@ -1,13 +1,16 @@
 import { WEBSITE } from "virtual:manifest";
+import { required } from "../../../_shared/core/failure";
 import { getText, loadHtml, toArray } from "../../../_shared/core/html";
 import { encodeEntities } from "../../../_shared/core/html/text";
-import { fetchText } from "../../../_shared/core/http";
+import { fetchText, requireText } from "../../../_shared/core/http";
+import { retryOnce } from "../../../_shared/core/settle";
 import { relativePath, withQuery } from "../../../_shared/core/url";
 import { LightNovelSource } from "../../../_shared/lightnovel/source";
 
 const CHAPTERS_PER_PAGE = 50;
 const NOVEL_PREFIX_RE = /^novel\//;
 const NON_DIGITS_RE = /\D/g;
+const PAGE_BATCH = 5;
 
 export class Provider extends LightNovelSource {
     protected async searchTitles(query: string): Promise<SearchResult[] | null> {
@@ -27,17 +30,24 @@ export class Provider extends LightNovelSource {
         const html = await fetchText(novelUrl);
         if (html === null) return null;
 
-        const total = Number(loadHtml(html)("div.header-stats span").first().text().replace(NON_DIGITS_RE, ""));
-        const pages = await Promise.all(
-            Array.from({ length: Math.ceil(total / CHAPTERS_PER_PAGE) }, (_, page) =>
-                fetchText(withQuery(novelUrl, { activeTab: "chapters", page: String(page) })),
-            ),
-        );
+        const total = loadHtml(html)("div.header-stats span").first().text().replace(NON_DIGITS_RE, "");
+        const digits = required(total, "The chapter count could not be read.");
+
+        const count = Math.ceil(Number(digits) / CHAPTERS_PER_PAGE);
+        const pages: string[] = [];
+
+        for (let start = 0; start < count; start += PAGE_BATCH) {
+            const batch = Array.from({ length: Math.min(PAGE_BATCH, count - start) }, (_, offset) => {
+                const url = withQuery(novelUrl, { activeTab: "chapters", page: String(start + offset) });
+
+                return retryOnce(() => requireText(url));
+            });
+            pages.push(...(await Promise.all(batch)));
+        }
+
         const chapters: NovelChapter[] = [];
 
         for (const page of pages) {
-            if (page === null) return null;
-
             for (const link of toArray(loadHtml(page)("ul.chaptersList a"))) {
                 const path = relativePath(link.attr("href")?.trim() ?? "");
                 const number = Number(path.split("/").pop());

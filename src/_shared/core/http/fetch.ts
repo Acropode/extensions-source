@@ -1,4 +1,4 @@
-import { unavailable, upstreamError } from "../failure";
+import { required, unavailable, upstreamError } from "../failure";
 import { parseJson } from "../json";
 
 export type RequestOptions = {
@@ -89,6 +89,10 @@ export function toJson<T>(text: string): T {
 
 export async function fetchText(url: string, options?: RequestOptions): Promise<string | null> {
     return (await fetchResponse(url, options))?.text() ?? null;
+}
+
+export async function requireText(url: string, options?: RequestOptions): Promise<string> {
+    return required(await fetchText(url, options));
 }
 
 export async function fetchJson<T>(url: string, options?: RequestOptions): Promise<T | null> {

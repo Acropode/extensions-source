@@ -30,3 +30,10 @@ export async function settleSome<T>(tasks: Promise<T>[]): Promise<T[]> {
 
     return values;
 }
+
+export function retryOnce<T>(task: () => Promise<T>, delayMs = 1000): Promise<T> {
+    return task().catch(async () => {
+        await caye.sleep(delayMs);
+        return task();
+    });
+}

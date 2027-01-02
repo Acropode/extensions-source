@@ -28,16 +28,9 @@ export function createMangaProvider(source: CatalogSource) {
         },
 
         async findChapterPages(id: string): Promise<ChapterPage[]> {
-            const ref = { providerId: "", type: "chapter", nativeId: id };
-            const [item] = (await source.delivery.find({}, ref)).items;
-            const pages: ChapterPage[] = [];
+            const pages = (await source.delivery.chapterPages?.(id)) ?? [];
 
-            for (const [index, page] of (item?.pages ?? []).entries()) {
-                const { handle } = await source.delivery.resolve({}, { ref, sourceId: item!.id, pageId: page.id });
-                if (handle?.url) pages.push({ url: handle.url, index, headers: handle.headers ?? {} });
-            }
-
-            return pages;
+            return pages.map(({ url, headers }, index) => ({ url, index, headers }));
         },
     };
 }

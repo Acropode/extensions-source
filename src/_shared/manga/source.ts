@@ -8,6 +8,7 @@ export function pagesDelivery(findPages: (id: string) => Promise<ChapterPage[]>)
         capability: "pages",
         type: "manga",
         installmentType: "chapter",
+        chapterPages: loadPages,
 
         async find(_context, ref) {
             const pages = await loadPages(ref.nativeId);

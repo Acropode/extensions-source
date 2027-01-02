@@ -110,6 +110,7 @@ declare type Delivery = {
     find(context: Context, ref: Ref): Promise<SourcePage>;
     resolve(context: Context, input: SourceResolveInput): Promise<Source>;
     choices?(installments: Installment[]): SourceListResult["choices"];
+    chapterPages?(id: string): Promise<ChapterPage[]>;
 };
 
 declare type ProviderSource = Pick<CayeSource, "search" | "list"> & { readonly delivery: Delivery };

@@ -1,9 +1,9 @@
 import { WEBSITE } from "virtual:manifest";
 import { relativeDateIso } from "../core/dates";
 import { md5 } from "../core/encoding";
+import { fetchAccepted, fetchJson, toJson } from "../core/http";
+import { paginate } from "../core/pagination";
 import { decodeEntities } from "../core/html";
-import { fetchJson, request } from "../core/http";
-import { parseJson } from "../core/json";
 import { absUrl } from "../core/url";
 import { MangaSource } from "../manga/source";
 import { sortChapters } from "../core/chapters";
@@ -38,14 +38,9 @@ type PagesResponse = {
     images?: string[];
 };
 
-type ChapterPageRequest = {
-    status: number;
-    data: ChapterListResponse | null;
-    serverTime: number | null;
-};
-
 const SEARCH_LIMIT = 25;
 const CHAPTERS_LIMIT = 500;
+const MAX_CHAPTER_PAGES = 100;
 const PLACEHOLDERS = new Set(["N/A", "\u2014"]);
 const RELATIVE_DATE_RE = /^(\d+)\s+(second|minute|hour|day|week|month|year)s?\s+ago$/i;
 const TRAILING_SLASHES_RE = /\/+$/;
@@ -105,18 +100,7 @@ export abstract class MangaTaro extends MangaSource {
     }
 
     protected async findInstallments(id: string): Promise<ChapterDetails[]> {
-        const entries: ChapterEntry[] = [];
-
-        let page = await this.fetchChapterPage(id, 0);
-
-        while (page) {
-            const batch = page.chapters ?? [];
-            entries.push(...batch);
-
-            if (!page.has_more || batch.length === 0) break;
-
-            page = await this.fetchChapterPage(id, entries.length);
-        }
+        const entries = await this.fetchChapterEntries(id);
 
         const chapters = entries
             .filter((entry) => entry.language.toLowerCase() === this.language.toLowerCase())
@@ -179,30 +163,30 @@ export abstract class MangaTaro extends MangaSource {
         return `${WEBSITE}/auth/manga-chapters?${params.toString()}`;
     }
 
-    private async requestChapterPage(mangaId: string, offset: number): Promise<ChapterPageRequest> {
-        try {
-            const res = await request(this.chapterListUrl(mangaId, offset), { headers: this.headers() });
+    private fetchChapterEntries(mangaId: string): Promise<ChapterEntry[]> {
+        return paginate(
+            async (_, offset) => {
+                const { chapters = [], has_more } = await this.fetchChapterPage(mangaId, offset);
 
-            if (!res.ok) {
-                const serverTime = Date.parse(res.headers["Date"] ?? res.headers["date"] ?? "");
-
-                return { status: res.status, data: null, serverTime: Number.isNaN(serverTime) ? null : serverTime };
-            }
-
-            return { status: res.status, data: parseJson<ChapterListResponse>(res.text()), serverTime: null };
-        } catch {
-            return { status: 0, data: null, serverTime: null };
-        }
+                return { items: chapters, done: !has_more || chapters.length === 0 };
+            },
+            MAX_CHAPTER_PAGES,
+        );
     }
 
-    private async fetchChapterPage(mangaId: string, offset: number): Promise<ChapterListResponse | null> {
-        const first = await this.requestChapterPage(mangaId, offset);
-        if (first.status !== 403) return first.data;
-        if (first.serverTime === null) return null;
+    private async fetchChapterPage(mangaId: string, offset: number): Promise<ChapterListResponse> {
+        const missing = offset === 0 ? [404] : [];
+        const send = (accepted: number[]) => fetchAccepted(this.chapterListUrl(mangaId, offset), { headers: this.headers() }, accepted);
+        let res = await send([403, ...missing]);
 
-        this.serverTimeOffset = first.serverTime - Date.now();
+        if (res.status === 403) {
+            const serverTime = Date.parse(res.headers["date"] ?? "");
 
-        return (await this.requestChapterPage(mangaId, offset)).data;
+            if (!Number.isNaN(serverTime)) this.serverTimeOffset = serverTime - Date.now();
+            res = await send(missing);
+        }
+
+        return res.ok ? toJson<ChapterListResponse>(res.text()) : {};
     }
 
     private headers(): Record<string, string> {

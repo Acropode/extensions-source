@@ -52,7 +52,7 @@ export class Provider extends MangaSource {
     }
 
     private async fetchApi<T>(url: string): Promise<T | null> {
-        return (await this.requestApi<T>(url, false)) ?? this.requestApi<T>(url, true);
+        return (await this.requestApi<T>(url, false).catch(() => null)) ?? this.requestApi<T>(url, true);
     }
 
     private async requestApi<T>(url: string, refreshToken: boolean): Promise<T | null> {
@@ -70,7 +70,7 @@ export class Provider extends MangaSource {
     private async getVisitToken(refresh: boolean): Promise<string | null> {
         if (!refresh && this.visitToken && Date.now() < this.visitToken.expiresAt) return this.visitToken.value;
 
-        const json = await fetchJson<VisitTokenResponse>(`${WEBSITE}/api/visit-token`, { headers: { "User-Agent": USER_AGENT } });
+        const json = await fetchJson<VisitTokenResponse>(`${WEBSITE}/api/visit-token`, { headers: { "User-Agent": USER_AGENT } }).catch(() => null);
 
         this.visitToken = json?.status && json.token ? { value: json.token, expiresAt: json.expires_at * 1000 } : null;
 

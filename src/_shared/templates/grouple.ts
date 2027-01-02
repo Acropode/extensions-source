@@ -36,7 +36,7 @@ export abstract class GroupLe extends MangaSource {
 
     private userHash: string | null = null;
     private readonly loadUserHash = memoizeAsync(async (slug: string) => {
-        const html = await this.fetchHtml(`${WEBSITE}/${slug}`);
+        const html = await this.fetchHtml(`${WEBSITE}/${slug}`).catch(() => null);
 
         return html ? extractUserHash(html) : null;
     });

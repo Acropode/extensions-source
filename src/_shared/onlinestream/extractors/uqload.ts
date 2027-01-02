@@ -1,5 +1,6 @@
 import { getText, loadHtml } from "../../core/html";
 import { fetchForm, fetchText } from "../../core/http";
+import { settleSome } from "../../core/settle";
 import { absUrl, originOf } from "../../core/url";
 import { noSources, videoSource } from "../provider-helpers";
 import { parseDownloadForm } from "../xfs-download-form";
@@ -60,13 +61,15 @@ export async function extractUqload(playerUrl: string, label: string): Promise<E
     const qualities = extractQualities(listingHtml, `${origin}/`);
     if (!qualities.length) return noSources();
 
-    const forms = await Promise.all(qualities.map((quality) => fetchText(quality.url)));
-    const sources: VideoSource[] = [];
+    const forms = await Promise.all(qualities.map((quality) => fetchText(quality.url).catch(() => null)));
+    const attempts: Promise<VideoSource | null>[] = [];
 
     for (const [index, quality] of qualities.entries()) {
-        const source = await resolveQuality(forms[index] ?? null, quality.url, quality.resolution, label);
-        if (source) sources.push(source);
+        const attempt = resolveQuality(forms[index] ?? null, quality.url, quality.resolution, label);
+        attempts.push(attempt);
+        await attempt.catch(() => null);
     }
+    const sources = (await settleSome(attempts)).filter((source): source is VideoSource => source !== null);
 
     return { sources, headers: { Referer: `${origin}/` } };
 }

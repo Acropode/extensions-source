@@ -9,12 +9,16 @@ export function memoizeAsync<A extends unknown[], T>(
         let hit = pending.get(key);
 
         if (!hit) {
-            hit = load(...args)
-                .catch(() => null)
-                .then((value) => {
+            hit = load(...args).then(
+                (value) => {
                     if (value === null) pending.delete(key);
                     return value;
-                });
+                },
+                (error) => {
+                    pending.delete(key);
+                    throw error;
+                },
+            );
             pending.set(key, hit);
         }
 
@@ -43,12 +47,16 @@ export function createTtlCache<T>(ttl: number): (key: string, load: () => Promis
 
         const entry: TtlEntry<T> = {
             expires: now + ttl,
-            value: load()
-                .catch(() => null)
-                .then((value) => {
+            value: load().then(
+                (value) => {
                     if (value === null && entries.get(key) === entry) entries.delete(key);
                     return value;
-                }),
+                },
+                (error) => {
+                    if (entries.get(key) === entry) entries.delete(key);
+                    throw error;
+                },
+            ),
         };
 
         entries.set(key, entry);

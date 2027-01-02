@@ -1,3 +1,4 @@
+import { unavailable } from "./failure";
 import { PROVIDER_ID } from "virtual:manifest";
 import { parseJson } from "./json";
 
@@ -34,7 +35,7 @@ export async function store<T>(key: string, load: () => Promise<T>, isEmpty: (va
 
 export async function toHandle(url: string, headers: Record<string, string>): Promise<Handle> {
     const { handle } = await caye.http({ url, headers, mode: "handle" });
-    if (!handle) throw { code: "unavailable", message: "Source is unavailable." };
+    if (!handle) throw unavailable();
 
     return handle;
 }
@@ -72,14 +73,14 @@ export abstract class CatalogSource implements ProviderSource {
         if (!term) return toRecords(this.delivery.type, []);
 
         const results = await this.searchTitles(term);
-        if (!results) throw { code: "unavailable", message: "Source is unavailable." };
+        if (!results) throw unavailable();
 
         return rememberNames(toRecords(this.delivery.type, results));
     }
 
     async list(_context: Context, ref: Ref): Promise<SourceListResult> {
         const installments = await this.findInstallments(ref.nativeId);
-        if (!installments) throw { code: "unavailable", message: "Title not found." };
+        if (!installments) throw unavailable("Title not found.");
 
         return {
             installments: installments.map(({ id, title, number, chapter, index, scanlator, language, url, updatedAt }, position) => {

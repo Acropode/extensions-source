@@ -5,7 +5,7 @@
         "export": "extractVidzy"
     },
     "uqload": {
-        "version": 0,
+        "version": 1,
         "file": "uqload",
         "export": "extractUqload"
     },

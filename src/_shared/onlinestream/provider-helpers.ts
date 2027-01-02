@@ -1,3 +1,4 @@
+import { ErrorCollector, errorCollector } from "../core/settle";
 type CollectedSources = {
     headers: { [key: string]: string };
     videoSources: VideoSource[];
@@ -34,10 +35,8 @@ function pickServer(availableServers: string[], server: string): string | undefi
     return legacy?.[1] ? availableServers[parseInt(legacy[1], 10) - 1] : undefined;
 }
 
-async function collectSources<T>(serverName: string, entries: T[], extract: ExtractFn<T>): Promise<CollectedSources> {
-    const results = await Promise.all(
-        entries.map((entry) => extract(serverName, entry).catch(noSources)),
-    );
+async function collectSources<T>(serverName: string, entries: T[], extract: ExtractFn<T>, errors: ErrorCollector): Promise<CollectedSources> {
+    const results = await Promise.all(entries.map(async (entry) => (await errors.attempt(extract(serverName, entry))) ?? noSources()));
 
     const videoSources: VideoSource[] = [];
     const headers: { [key: string]: string } = {};
@@ -64,10 +63,13 @@ export async function resolveEpisodeServer<T>(
     const ordered = picked === undefined ? availableServers : [picked];
     const candidates = ordered.filter(isSupported);
 
+    const errors = errorCollector();
+
     for (const name of candidates) {
-        const collected = await collectSources(name, serversMap[name] ?? [], extract);
+        const collected = await collectSources(name, serversMap[name] ?? [], extract, errors);
         if (collected.videoSources.length > 0) return { server: name, ...collected };
     }
+    errors.rethrow();
 
     return emptyServer(candidates[0] ?? server);
 }

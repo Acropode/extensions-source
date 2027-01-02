@@ -19,7 +19,7 @@ async function loadIndex(): Promise<string | null> {
     const headers = { Origin: WEBSITE, "User-Agent": USER_AGENT };
 
     return (
-        (await fetchText(`${API_BASE}/lists/web_search.json`, { headers })) ??
+        (await fetchText(`${API_BASE}/lists/web_search.json`, { headers }).catch(() => null)) ??
         fetchText(`${API_BASE}/lists/search.json`, { headers })
     );
 }

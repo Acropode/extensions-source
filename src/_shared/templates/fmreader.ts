@@ -1,3 +1,4 @@
+import { errorCollector } from "../core/settle";
 import { WEBSITE } from "virtual:manifest";
 import { relativeDateIso, utcIso } from "../core/dates";
 import { getImageSource, getText, loadHtml, toArray } from "../core/html";
@@ -45,12 +46,17 @@ export abstract class FMReader extends MangaSource {
 
     protected async findInstallments(id: string): Promise<ChapterDetails[]> {
         const pageUrl = this.absolute(id);
-        const page = await this.fetchPage(pageUrl);
-        const list = await this.fetchPage(this.chapterListUrl(id), { Referer: pageUrl }, page?.cookies);
-        const fromList = list ? this.parseChapters(this.fragmentAnchors(list.html)) : [];
-        if (fromList.length > 0 || !page) return fromList;
+        const errors = errorCollector();
 
-        return this.parseChapters(this.pageAnchors(page.html));
+        const page = await errors.attempt(this.fetchPage(pageUrl));
+        const list = await errors.attempt(this.fetchPage(this.chapterListUrl(id), { Referer: pageUrl }, page?.cookies));
+        const fromList = list ? this.parseChapters(this.fragmentAnchors(list.html)) : [];
+        if (fromList.length > 0) return fromList;
+
+        const fromPage = page ? this.parseChapters(this.pageAnchors(page.html)) : [];
+        if (fromPage.length === 0) errors.rethrow();
+
+        return fromPage;
     }
 
     protected async findChapterPages(id: string): Promise<ChapterPage[]> {

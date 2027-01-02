@@ -3,6 +3,7 @@ import { createTtlCache } from "../../../_shared/core/cache";
 import { decodeEntities, getText, joinPieces, normalizeText, scriptContaining, loadHtml } from "../../../_shared/core/html";
 import { fetchForm, fetchJson, fetchText } from "../../../_shared/core/http";
 import { parseJson } from "../../../_shared/core/json";
+import { settleSome } from "../../../_shared/core/settle";
 import { relativePath, trimLeadingSlashes } from "../../../_shared/core/url";
 import { extract, hasExtractor } from "../../../_shared/onlinestream/extractors";
 import { emptyServer, noSources, resolveEpisodeServer } from "../../../_shared/onlinestream/provider-helpers";
@@ -123,7 +124,7 @@ export class Provider extends AnimeSource {
             animes.push({ url: resolveUrl(href, `${WEBSITE}/`), title });
         });
 
-        const groups = await Promise.all(animes.map((anime) => this.findSeasons(anime.url, anime.title)));
+        const groups = await settleSome(animes.map((anime) => this.findSeasons(anime.url, anime.title)));
         const seen = new Set<string>();
 
         return groups.flat().filter((result) => {
@@ -213,7 +214,11 @@ export class Provider extends AnimeSource {
         const langs = parseAvailableLangs(firstHtml);
         const lecteurs = parseLecteurs(firstHtml);
         const seasons = await Promise.all(
-            (langs.length > 0 ? langs : [episodeInfo.lang]).map(async (lang) => ({ lang, links: await this.loadLang(episodeInfo.base, lang) })),
+            (langs.length > 0 ? langs : [episodeInfo.lang]).map(async (lang) => {
+                const links = this.loadLang(episodeInfo.base, lang);
+
+                return { lang, links: await (lang === episodeInfo.lang ? links : links.catch(() => null)) };
+            }),
         );
 
         const servers: Record<string, LinkEntry[]> = {};

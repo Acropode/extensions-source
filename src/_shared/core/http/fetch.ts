@@ -1,3 +1,4 @@
+import { unavailable, upstreamError } from "../failure";
 import { parseJson } from "../json";
 
 export type RequestOptions = {
@@ -48,9 +49,12 @@ function parseCookies(header: string): Record<string, string> {
 
 export async function request(url: string, options: RequestOptions = {}): Promise<HttpResponse> {
     const { noCloudflareBypass, ...input } = options;
-    const output = __SEANIME__
-        ? await caye.http({ url, ...input, ...(noCloudflareBypass ? { noCloudflareBypass } : {}) })
-        : await queued(() => caye.http({ url, ...input }));
+    const send = __SEANIME__
+        ? caye.http({ url, ...input, ...(noCloudflareBypass ? { noCloudflareBypass } : {}) })
+        : queued(() => caye.http({ url, ...input }));
+    const output = await send.catch(() => {
+        throw unavailable("Source is unreachable.");
+    });
     const headers: Record<string, string> = {};
     for (const [name, value] of Object.entries(output.headers ?? {})) headers[name.toLowerCase()] = value;
 
@@ -63,13 +67,24 @@ export async function request(url: string, options: RequestOptions = {}): Promis
     };
 }
 
+export async function fetchAccepted(url: string, options: RequestOptions | undefined, statuses: number[]): Promise<HttpResponse> {
+    const res = await request(url, options);
+    if (res.ok || statuses.includes(res.status)) return res;
+
+    throw upstreamError(url, res);
+}
+
 export async function fetchResponse(url: string, options?: RequestOptions): Promise<HttpResponse | null> {
-    try {
-        const res = await request(url, options);
-        return res.ok ? res : null;
-    } catch {
-        return null;
-    }
+    const res = await fetchAccepted(url, options, [404]);
+
+    return res.ok ? res : null;
+}
+
+export function toJson<T>(text: string): T {
+    const json = parseJson<T>(text);
+    if (json === null) throw unavailable("Source returned invalid data.");
+
+    return json;
 }
 
 export async function fetchText(url: string, options?: RequestOptions): Promise<string | null> {
@@ -78,12 +93,13 @@ export async function fetchText(url: string, options?: RequestOptions): Promise<
 
 export async function fetchJson<T>(url: string, options?: RequestOptions): Promise<T | null> {
     const text = await fetchText(url, options);
-    return text === null ? null : parseJson<T>(text);
+
+    return text === null ? null : toJson<T>(text);
 }
 
 export async function requireJson<T>(url: string, options?: RequestOptions): Promise<T> {
     const json = await fetchJson<T>(url, options);
-    if (!json) throw { code: "unavailable", message: `Could not load JSON from ${url}` };
+    if (!json) throw unavailable(`Could not load JSON from ${url}`);
 
     return json;
 }

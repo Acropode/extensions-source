@@ -1,4 +1,5 @@
 import { fetchText } from "../../core/http";
+import { settleSome } from "../../core/settle";
 import { absUrl, queryParam, withQuery } from "../../core/url";
 import { fetchHlsSources, isPlaylist } from "../hls";
 import { noSources } from "../provider-helpers";
@@ -27,7 +28,7 @@ export async function extractVidzy(playerUrl: string, label: string): Promise<Ex
     if (!src) return noSources();
 
     const variants = await fetchHlsSources(src, {}, label);
-    const sources = await Promise.all(variants.map((variant) => signPlaylist(variant, src)));
+    const sources = await settleSome(variants.map((variant) => signPlaylist(variant, src)));
 
     return { sources: sources.filter((source): source is VideoSource => source !== null) };
 }

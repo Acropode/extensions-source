@@ -52,7 +52,8 @@ export async function extractVoe(playerUrl: string, label: string): Promise<Extr
 
     const headers = { Referer: `${origin}/` };
 
-    const hls = data.source ? await fetchHlsSources(data.source, headers, label) : [];
+    const playlists = data.source ? fetchHlsSources(data.source, headers, label) : Promise.resolve([]);
+    const hls = await (data.direct_access_url ? playlists.catch(() => []) : playlists);
     if (hls.length > 0) return { sources: hls, headers };
 
     return data.direct_access_url

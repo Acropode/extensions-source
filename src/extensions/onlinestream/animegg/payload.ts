@@ -50,8 +50,9 @@ function searchQueries(query: string): string[] {
 
 export class Provider extends AnimeSource {
     protected async searchTitles(query: string): Promise<SearchResult[]> {
-        for (const candidate of searchQueries(query)) {
-            const results = await this.fetchSearchResults(candidate);
+        for (const [index, candidate] of searchQueries(query).entries()) {
+            const search = this.fetchSearchResults(candidate);
+            const results = await (index === 0 ? search : search.catch(() => []));
             if (results.length > 0) return results;
         }
 

@@ -1,3 +1,4 @@
+import { unavailable } from "../core/failure";
 import { CatalogSource, recall, sourceExpiry, store } from "../core/source";
 
 const TEXT_MEDIA_TYPE = "text/html";
@@ -16,7 +17,7 @@ async function stageText(text: string): Promise<Handle> {
         id = output.id;
 
         if (!final) continue;
-        if (!output.handle) throw { code: "unavailable", message: "Source is unavailable." };
+        if (!output.handle) throw unavailable();
 
         return output.handle;
     }
@@ -41,7 +42,7 @@ export function textDelivery(findText: (id: string) => Promise<string>): Deliver
 
         async resolve(_context, input) {
             const text = (await recall<string>(`text:${input.ref.nativeId}`)) ?? (await loadText(input.ref.nativeId));
-            if (!text) throw { code: "unavailable", message: "Chapter not found." };
+            if (!text) throw unavailable("Chapter not found.");
 
             const handle = await stageText(text);
 

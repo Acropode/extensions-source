@@ -1,3 +1,4 @@
+import { unavailable } from "../core/failure";
 import { CatalogSource, recall, sourceExpiry, store, toHandle } from "../core/source";
 
 export function pagesDelivery(findPages: (id: string) => Promise<ChapterPage[]>): Delivery {
@@ -28,7 +29,7 @@ export function pagesDelivery(findPages: (id: string) => Promise<ChapterPage[]>)
         async resolve(_context, input) {
             const pages = (await recall<ChapterPage[]>(`pages:${input.ref.nativeId}`)) ?? (await loadPages(input.ref.nativeId));
             const page = pages[Number(input.pageId ?? 0)];
-            if (!page) throw { code: "unavailable", message: "Page not found." };
+            if (!page) throw unavailable("Page not found.");
 
             const handle = await toHandle(page.url, page.headers);
 

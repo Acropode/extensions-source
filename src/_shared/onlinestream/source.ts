@@ -1,4 +1,6 @@
+import { unavailable } from "../core/failure";
 import { extractorNames } from "./extractors";
+import { settleSome } from "../core/settle";
 import { CatalogSource, recall, sourceExpiry, store, toHandle } from "../core/source";
 
 function serverNames(): string[] {
@@ -51,7 +53,7 @@ export function videoDelivery(findServer: (episode: EpisodeDetails, server: stri
 
         async find(context, ref) {
             const servers = context.server ? [context.server] : serverNames();
-            const found = await Promise.all(servers.map(async (server) => ({ server, result: await loadVideos(ref.nativeId, server) })));
+            const found = await settleSome(servers.map(async (server) => ({ server, result: await loadVideos(ref.nativeId, server) })));
             const seen = new Set<string>();
             const items: Source[] = [];
 
@@ -70,7 +72,7 @@ export function videoDelivery(findServer: (episode: EpisodeDetails, server: stri
             const [server = "", index = ""] = input.sourceId.split("|");
             const result = (await recall<EpisodeServer>(`videos:${server}:${input.ref.nativeId}`)) ?? (await loadVideos(input.ref.nativeId, server));
             const video = result.videoSources[Number(index)];
-            if (!video) throw { code: "unavailable", message: "Source not found." };
+            if (!video) throw unavailable("Source not found.");
 
             const handle = await toHandle(video.url, result.headers);
 

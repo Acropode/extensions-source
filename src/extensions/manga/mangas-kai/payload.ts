@@ -67,7 +67,7 @@ function matchRank(series: Series, query: string): number {
 }
 
 export class Provider extends MangaSource {
-    private readonly cache = createTtlCache<Catalogue>(CACHE_TTL_MS);
+    private readonly cache = createTtlCache<Catalogue>(CACHE_TTL_MS, "catalogue");
 
     protected async searchTitles(query: string): Promise<SearchResult[]> {
         const catalogue = await this.cache("catalogue", loadCatalogue);

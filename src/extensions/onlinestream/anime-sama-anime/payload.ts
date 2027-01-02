@@ -99,6 +99,7 @@ function parseSeasonLinks(html: string): SeasonLinks | null {
 
 export class Provider extends AnimeSource {
     private readonly cachePage = createTtlCache<string>(CACHE_TTL_MS);
+    private readonly cacheCatalogue = createTtlCache<string>(CACHE_TTL_MS, "catalogue");
     private readonly cacheLang = createTtlCache<SeasonLinks>(CACHE_TTL_MS);
 
     protected async searchTitles(query: string): Promise<SearchResult[]> {
@@ -167,7 +168,7 @@ export class Provider extends AnimeSource {
     }
 
     private async findSeasons(catalogueUrl: string, title: string): Promise<SearchResult[]> {
-        const html = await this.fetchPage(catalogueUrl);
+        const html = await this.cacheCatalogue(catalogueUrl, () => fetchText(catalogueUrl));
         if (!html) return [];
 
         const base = catalogueUrl.endsWith("/") ? catalogueUrl : `${catalogueUrl}/`;

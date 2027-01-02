@@ -20,11 +20,12 @@ type ConstantsResponse = {
 };
 
 const IMAGE_API_URL = "https://api.cdnlibs.org";
+const IMAGE_SERVER_TTL_MS = 60 * 60 * 1000;
 
 export abstract class LibGroupManga extends LibGroup {
     readonly delivery = pagesDelivery((id) => this.findChapterPages(id));
 
-    private readonly getImgUrl = memoizeAsync(() => this.loadImgUrl());
+    private readonly getImgUrl = memoizeAsync(() => this.loadImgUrl(), { name: "image-server", ttl: IMAGE_SERVER_TTL_MS });
 
     private async findChapterPages(id: string): Promise<ChapterPage[]> {
         const [json, server] = await Promise.all([this.fetchApi<PagesResponse>(`${this.apiUrl}/api/manga/${id}`), this.getImgUrl()]);

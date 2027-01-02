@@ -25,7 +25,7 @@ async function loadIndex(): Promise<string | null> {
 }
 
 export class Provider extends LightNovelSource {
-    private readonly index = createTtlCache<string>(INDEX_TTL_MS);
+    private readonly index = createTtlCache<string>(INDEX_TTL_MS, "index");
 
     protected async searchTitles(query: string): Promise<SearchResult[] | null> {
         const index = await this.index("search", loadIndex);

@@ -31,9 +31,9 @@ function episodeVersions(data: EpisodesData): [string, EpisodesData[string]][] {
 }
 
 export class Provider extends AnimeSource {
-    private readonly cacheEpisodes = createTtlCache<EpisodesData>(CACHE_TTL_MS);
+    private readonly cacheEpisodes = createTtlCache<EpisodesData>(CACHE_TTL_MS, "episodes");
 
-    private readonly cacheFilm = createTtlCache<FilmData>(CACHE_TTL_MS);
+    private readonly cacheFilm = createTtlCache<FilmData>(CACHE_TTL_MS, "film");
 
     protected async searchTitles(query: string): Promise<SearchResult[]> {
         const html = await fetchForm(`${WEBSITE}/engine/ajax/search.php`, { query, page: "1" });

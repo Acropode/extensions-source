@@ -1,15 +1,37 @@
+import { WEBSITE } from "virtual:manifest";
+import { parseJson } from "./json";
+
+type Persist = { name: string; ttl: number };
+
+async function persisted<T>(persist: Persist | undefined, key: string, load: () => Promise<T | null>): Promise<T | null> {
+    if (__SEANIME__ || !persist) return load();
+
+    const cacheKey = `memo:${persist.name}:${WEBSITE}:${key}`;
+    const entry = await caye.cache.get({ key: cacheKey }).catch(() => undefined);
+    const hit = entry?.kind === "text" ? parseJson<T>(entry.text) : null;
+    if (hit !== null) return hit;
+
+    const value = await load();
+    if (value !== null) {
+        const ttlSeconds = Math.floor(persist.ttl / 1000);
+        await caye.cache.set({ key: cacheKey, value: { kind: "text", text: JSON.stringify(value) }, ttlSeconds }).catch(() => {});
+    }
+
+    return value;
+}
+
 export function memoizeAsync<A extends unknown[], T>(
     load: (...args: A) => Promise<T | null>,
-    keyOf: (...args: A) => string = (...args) => JSON.stringify(args),
+    persist?: Persist,
 ): (...args: A) => Promise<T | null> {
     const pending = new Map<string, Promise<T | null>>();
 
     return (...args) => {
-        const key = keyOf(...args);
+        const key = JSON.stringify(args);
         let hit = pending.get(key);
 
         if (!hit) {
-            hit = load(...args).then(
+            hit = persisted(persist, key, () => load(...args)).then(
                 (value) => {
                     if (value === null) pending.delete(key);
                     return value;
@@ -31,8 +53,9 @@ type TtlEntry<T> = {
     value: Promise<T | null>;
 };
 
-export function createTtlCache<T>(ttl: number): (key: string, load: () => Promise<T | null>) => Promise<T | null> {
+export function createTtlCache<T>(ttl: number, name?: string): (key: string, load: () => Promise<T | null>) => Promise<T | null> {
     const entries = new Map<string, TtlEntry<T>>();
+    const persist = name ? { name, ttl } : undefined;
 
     return (key, load) => {
         const now = Date.now();
@@ -47,7 +70,7 @@ export function createTtlCache<T>(ttl: number): (key: string, load: () => Promis
 
         const entry: TtlEntry<T> = {
             expires: now + ttl,
-            value: load().then(
+            value: persisted(persist, key, load).then(
                 (value) => {
                     if (value === null && entries.get(key) === entry) entries.delete(key);
                     return value;

@@ -42,7 +42,8 @@ async function collectSources<T>(serverName: string, entries: T[], extract: Extr
     const headers: { [key: string]: string } = {};
 
     for (const result of results) {
-        videoSources.push(...result.sources);
+        const sources = __SEANIME__ ? result.sources : result.sources.map((source): HostedVideoSource => ({ ...source, headers: result.headers ?? {} }));
+        videoSources.push(...sources);
         Object.assign(headers, result.headers);
     }
 

@@ -128,7 +128,7 @@ export function videoDelivery(findServer: (episode: EpisodeDetails, server: stri
             const video = findVideo(input.sourceId, server, result.videoSources);
             if (!video) throw unavailable("Source not found.");
 
-            const handle = await toHandle(video.url, result.headers);
+            const handle = await toHandle(video.url, (video as HostedVideoSource).headers ?? result.headers);
 
             return { ...toSource(input.sourceId, result.server, video), expiresAt: earliest(handle.expiresAt, video.url), handle };
         },

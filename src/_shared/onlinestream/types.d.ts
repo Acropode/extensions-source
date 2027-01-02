@@ -1,5 +1,7 @@
 declare type Episode = EpisodeDetails & { audio?: string[] }
 
+declare type HostedVideoSource = VideoSource & { headers?: { [key: string]: string } }
+
 declare type ExtractorResult = {
     sources: VideoSource[]
     headers?: { [key: string]: string }

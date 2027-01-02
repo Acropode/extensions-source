@@ -3,7 +3,7 @@ import { readFileSync } from "fs";
 import { posix } from "path";
 import { LICENSE, PUBLISHER, RELEASE_REPOSITORY, SDK, SOURCE_REPOSITORY } from "../lib/config";
 import { domainForDir } from "../lib/domains";
-import { Manifest, languages, seanimeId, cayeId, seanimeLang } from "../lib/manifest";
+import { MIRROR_SETTING, Manifest, languages, mirrorOptions, seanimeId, cayeId, seanimeLang, websites } from "../lib/manifest";
 import { buildCayeBundle, buildSeanimePayload } from "./payload";
 
 const ARCHIVE_DATE = new Date(1980, 0, 1);
@@ -22,6 +22,15 @@ export function iconUrl(dir: string): string {
     return `https://raw.githubusercontent.com/${SOURCE_REPOSITORY}/main/${dir}/icon.png`;
 }
 
+function seanimeUserConfig(manifest: Manifest) {
+    const options = mirrorOptions(manifest);
+    if (options.length === 0) return {};
+
+    const field = { type: "select", name: MIRROR_SETTING, label: "Mirror", options, default: "" };
+
+    return { userConfig: { version: 1, requiresConfig: false, fields: [field] } };
+}
+
 export async function seanimeManifest(dir: string, manifest: Manifest, version: string) {
     return {
         id: seanimeId(manifest),
@@ -34,9 +43,10 @@ export async function seanimeManifest(dir: string, manifest: Manifest, version: 
         language: "javascript",
         lang: seanimeLang(manifest),
         icon: iconUrl(dir),
-        website: manifest.website,
+        website: websites(manifest)[0],
         ...(manifest.notes ? { notes: manifest.notes } : {}),
         ...(manifest.readme ? { readme: manifest.readme } : {}),
+        ...seanimeUserConfig(manifest),
         payload: await buildSeanimePayload(dir, manifest),
     };
 }
@@ -44,8 +54,10 @@ export async function seanimeManifest(dir: string, manifest: Manifest, version: 
 export async function cayeArchive(dir: string, manifest: Manifest, version: string): Promise<Uint8Array> {
     const caye = manifest.caye as CayeSettings;
     const { code, map } = await buildCayeBundle(dir, manifest);
+    const options = mirrorOptions(manifest);
     const connectionFields = [
         ...(caye.siteUrlSetting ? [{ id: "url", label: "Site URL", kind: "url", required: false }] : []),
+        ...(options.length > 0 ? [{ id: MIRROR_SETTING, label: "Mirror", kind: "choice", required: false, options }] : []),
         ...(caye.connectionFields ?? []),
     ];
     const cayeManifest = {

@@ -34,6 +34,19 @@ export function isValidWebsite(value: unknown): value is string {
     return typeof value === "string" && /^https?:\/\/[^\s/]+$/.test(value);
 }
 
+export const MIRROR_SETTING = "mirror";
+
+export function websites(manifest: Manifest): string[] {
+    return declaredIds(manifest, "website");
+}
+
+export function mirrorOptions(manifest: Manifest): { value: string; label: string }[] {
+    const list = websites(manifest);
+    if (list.length < 2) return [];
+
+    return list.map((url) => ({ value: url, label: url.replace(/^https?:\/\//, "") }));
+}
+
 export function cayeId(manifest: Manifest): string {
     return `${ID_PREFIX}${manifest.id}`;
 }

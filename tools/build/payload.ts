@@ -1,27 +1,30 @@
 import * as esbuild from "esbuild";
 import { posix } from "path";
 import { domainForDir } from "../lib/domains";
-import { Manifest, cayeId, declaredIds } from "../lib/manifest";
+import { MIRROR_SETTING, Manifest, cayeId, declaredIds, websites } from "../lib/manifest";
 import { extractorsMapModule } from "./extractors-map";
 import { postProcess, sanitizeSourceMap, stripCommentsKeepingLines } from "./post-process";
 import { VirtualModule, virtualModulesPlugin } from "./virtual-modules";
 
 export type CayeBundle = { code: Uint8Array; map: Uint8Array };
 
-function manifestModule(manifest: Manifest): VirtualModule {
-    const website = JSON.stringify(manifest.website);
+function manifestModule(manifest: Manifest, seanime: boolean): VirtualModule {
+    const list = websites(manifest);
+    const website = JSON.stringify(list[0]);
+    const preference = `$getUserPreference(${JSON.stringify(MIRROR_SETTING)})`;
+    const initial = seanime && list.length > 1 ? `${JSON.stringify(list)}.find((url) => url === ${preference}) || ${website}` : website;
 
     return {
         contents: [
             `export const PROVIDER_ID = ${JSON.stringify(`${cayeId(manifest)}:source`)};`,
-            `export let WEBSITE = ${website};`,
+            `export let WEBSITE = ${initial};`,
             `export function setWebsite(url) { WEBSITE = url?.replace(/\\/+$/, "") || ${website}; }`,
         ].join("\n"),
     };
 }
 
 function options(manifest: Manifest, seanime: boolean): esbuild.BuildOptions {
-    const modules: Record<string, VirtualModule> = { "virtual:manifest": manifestModule(manifest) };
+    const modules: Record<string, VirtualModule> = { "virtual:manifest": manifestModule(manifest, seanime) };
     const servers = declaredIds(manifest, "servers");
     modules["virtual:extractors-map"] = extractorsMapModule(servers);
 

@@ -13,6 +13,7 @@ const SEANIME_ID_RE = /^[a-zA-Z][a-zA-Z0-9-]{0,39}$/;
 const TAG_RE = /^[a-z0-9-]{1,32}$/;
 const MAX_TAGS = 12;
 const MAX_LANGUAGES = 16;
+const MAX_WEBSITES = 100;
 const KIB = 1024;
 const MAX_ICON_BYTES = 256 * KIB;
 const MAX_ARCHIVE_BYTES = 32 * 1024 * KIB;
@@ -70,6 +71,12 @@ function checkTags(file: string, tags: unknown): void {
     }
 }
 
+function checkWebsite(file: string, website: unknown): void {
+    const list = Array.isArray(website) ? website : [website];
+    const valid = list.length > 0 && list.length <= MAX_WEBSITES && new Set(list).size === list.length && list.every(isValidWebsite);
+    if (!valid) fail(file, `has invalid "website" (an origin without trailing slash, or up to ${MAX_WEBSITES} unique ones)`);
+}
+
 async function checkArchive(file: string, dir: string, manifest: Manifest): Promise<void> {
     const archive = await cayeArchive(dir, manifest, "0.0.0");
     if (archive.length > MAX_ARCHIVE_BYTES) fail(file, `builds an archive of ${archive.length} bytes, above ${MAX_ARCHIVE_BYTES}`);
@@ -116,9 +123,7 @@ async function main() {
                     fail(manifestPath, `has "${target}.version" which is not a non-negative integer`);
                 }
             }
-            if (!isValidWebsite(manifest.website)) {
-                fail(manifestPath, `has website "${asString(manifest.website)}" which is not a valid origin without trailing slash`);
-            }
+            checkWebsite(manifestPath, manifest.website);
             const icon = join(dir, "icon.png");
             if (!existsSync(icon)) fail(manifestPath, `has no "icon.png" in ${dir}`);
             else if (statSync(icon).size > MAX_ICON_BYTES) fail(manifestPath, `has "icon.png" above ${MAX_ICON_BYTES} bytes`);

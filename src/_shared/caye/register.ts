@@ -2,7 +2,7 @@ import { PROVIDER_ID, setWebsite } from "virtual:manifest";
 import { readRecord } from "../core/source";
 
 function use(context: Context): Context {
-    setWebsite(context.config?.url);
+    setWebsite(context.config?.url || context.config?.mirror);
 
     return context;
 }

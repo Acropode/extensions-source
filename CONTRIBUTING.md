@@ -61,7 +61,7 @@ Release assets are written to `dist/`.
 | --- | --- |
 | `id` | Same as the directory name |
 | `lang` | A canonical language code, or a list of up to 16 |
-| `website` | Origin without a trailing slash |
+| `website` | Origin without a trailing slash, or a list of them |
 | `tags` | Only the general tags: `manga`, `light-novel`, `anime`, `movies`, `shows`, `reader`, `stream` and `adult`. |
 | `template` | Every template imported by `payload.ts` |
 | `servers` | Video extractors used by the extension, as named in `src/_shared/onlinestream/registry.json` |

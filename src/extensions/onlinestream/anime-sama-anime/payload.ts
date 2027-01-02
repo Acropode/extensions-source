@@ -4,13 +4,14 @@ import { decodeEntities, getText, joinPieces, normalizeText, scriptContaining, l
 import { fetchForm, fetchJson, fetchText } from "../../../_shared/core/http";
 import { parseJson } from "../../../_shared/core/json";
 import { settleSome } from "../../../_shared/core/settle";
-import { relativePath, trimLeadingSlashes } from "../../../_shared/core/url";
+import { absUrl, relativePath, trimLeadingSlashes } from "../../../_shared/core/url";
 import { extract, hasExtractor } from "../../../_shared/onlinestream/extractors";
 import { emptyServer, noSources, resolveEpisodeServer } from "../../../_shared/onlinestream/provider-helpers";
 import { AnimeSource } from "../../../_shared/onlinestream/source";
 import type { EpisodeId, LecteursInfos, LinkEntry, SeasonLinks, SeasonPath } from "./dto";
 
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+const SEARCH_LIMIT = 10;
 const ANIME_META_RE = /\banime\b/i;
 const JS_TOKEN_RE = /(["'])(?:\\.|(?!\1)[^\\\n])*\1|\/\/[^\n]*|\/\*[\s\S]*?\*\//g;
 const EPS_ARRAY_RE = /(?:var|let|const)\s+eps\d+\s*=\s*\[((?:[^\]"']|"[^"]*"|'[^']*')*)\]/g;
@@ -40,14 +41,6 @@ function searchTitle(heading: Selection): string {
     });
 
     return normalizeText(title);
-}
-
-function resolveUrl(path: string, base: string): string {
-    if (/^https?:\/\//i.test(path)) return path;
-    if (path.startsWith("//")) return `https:${path}`;
-    if (path.startsWith("/")) return `${WEBSITE}${path}`;
-
-    return `${base.slice(0, base.lastIndexOf("/") + 1)}${path.replace(/^\.\//, "")}`;
 }
 
 function splitSeasonPath(path: string): SeasonPath | null {
@@ -121,10 +114,10 @@ export class Provider extends AnimeSource {
 
             if (!href || !title || !ANIME_META_RE.test(meta)) return;
 
-            animes.push({ url: resolveUrl(href, `${WEBSITE}/`), title });
+            animes.push({ url: absUrl(href, `${WEBSITE}/`), title });
         });
 
-        const groups = await settleSome(animes.map((anime) => this.findSeasons(anime.url, anime.title)));
+        const groups = await settleSome(animes.slice(0, SEARCH_LIMIT).map((anime) => this.findSeasons(anime.url, anime.title)));
         const seen = new Set<string>();
 
         return groups.flat().filter((result) => {
@@ -144,7 +137,7 @@ export class Provider extends AnimeSource {
         return Array.from({ length: count }, (_, index) => {
             const number = season.start + index;
             const episodeId = JSON.stringify({ base: season.base, lang: season.lang, index } satisfies EpisodeId);
-            return { id: episodeId, number, url: `${season.base}/${season.lang}`, title: `Episode ${number}` };
+            return { id: episodeId, number, url: pageUrl(season.base, season.lang), title: `Episode ${number}` };
         });
     }
 
@@ -194,7 +187,7 @@ export class Provider extends AnimeSource {
         return entries.flatMap(({ href, name, start }) => {
             if (!href) return [];
 
-            const url = resolveUrl(href, base);
+            const url = absUrl(href, base);
             const path = relativePath(url);
             if (!splitSeasonPath(path)) return [];
 

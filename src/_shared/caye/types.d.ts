@@ -1,4 +1,5 @@
-declare type Context = { config?: Record<string, string>; deadline?: string; server?: string };
+declare type AudioPreference = "sub" | "dub";
+declare type Context = { config?: Record<string, string>; deadline?: string; server?: string; audio?: AudioPreference };
 declare type Query = { q?: string; cursor?: string; limit: number };
 declare type Ref = { providerId: string; type: string; nativeId: string };
 

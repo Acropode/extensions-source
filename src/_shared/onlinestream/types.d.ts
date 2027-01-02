@@ -1,4 +1,4 @@
-declare type Episode = EpisodeDetails & { audio?: string[] }
+declare type Episode = EpisodeDetails & { audio?: string[]; preferredAudio?: AudioPreference }
 
 declare type HostedVideoSource = VideoSource & { headers?: { [key: string]: string } }
 

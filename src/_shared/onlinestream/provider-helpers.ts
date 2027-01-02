@@ -4,6 +4,8 @@ type CollectedSources = {
     videoSources: VideoSource[];
 };
 
+const AUDIO_RES: Record<AudioPreference, RegExp> = { dub: /^(?:vf|dub)/i, sub: /^(?:vostfr|vo$|sub|raw)/i };
+
 type ExtractFn<T> = (serverName: string, entry: T) => Promise<ExtractorResult>;
 
 export function noSources(): ExtractorResult {
@@ -66,6 +68,22 @@ async function collectSources<T>(serverName: string, entries: T[], extract: Extr
     }
 
     return { headers, videoSources };
+}
+
+export function filterByAudio<T>(
+    serversMap: Record<string, T[]>,
+    wanted: AudioPreference | undefined,
+    audioOf: (entry: T) => string,
+): Record<string, T[]> {
+    if (!wanted) return serversMap;
+
+    const filtered: Record<string, T[]> = {};
+    for (const [name, entries] of Object.entries(serversMap)) {
+        const matching = entries.filter((entry) => AUDIO_RES[wanted].test(audioOf(entry)));
+        if (matching.length > 0) filtered[name] = matching;
+    }
+
+    return filtered;
 }
 
 export async function resolveEpisodeServer<T>(

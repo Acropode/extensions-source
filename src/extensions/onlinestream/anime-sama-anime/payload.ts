@@ -6,7 +6,7 @@ import { parseJson } from "../../../_shared/core/json";
 import { settleSome } from "../../../_shared/core/settle";
 import { absUrl, relativePath, trimLeadingSlashes } from "../../../_shared/core/url";
 import { extract, hasExtractor } from "../../../_shared/onlinestream/extractors";
-import { emptyServer, noSources, resolveEpisodeServer } from "../../../_shared/onlinestream/provider-helpers";
+import { emptyServer, filterByAudio, noSources, resolveEpisodeServer } from "../../../_shared/onlinestream/provider-helpers";
 import { AnimeSource } from "../../../_shared/onlinestream/source";
 import type { EpisodeId, LecteursInfos, LinkEntry, SeasonLinks, SeasonPath } from "./dto";
 
@@ -145,14 +145,14 @@ export class Provider extends AnimeSource {
         });
     }
 
-    protected async findEpisodeServer(episode: EpisodeDetails, server: string): Promise<EpisodeServer> {
+    protected async findEpisodeServer(episode: Episode, server: string): Promise<EpisodeServer> {
         const episodeInfo = parseJson<EpisodeId>(episode.id);
         if (!episodeInfo) return emptyServer(server);
 
         const serversMap = await this.getServers(episodeInfo);
 
         return resolveEpisodeServer(
-            serversMap,
+            filterByAudio(serversMap, episode.preferredAudio, (entry) => entry.lang),
             server,
             async (name, { id, lang }) => {
                 const url = await this.resolveLink(episodeInfo.base, lang, id);

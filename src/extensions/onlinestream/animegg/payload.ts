@@ -2,7 +2,7 @@ import { WEBSITE } from "virtual:manifest";
 import { getText, loadHtml, normalizeText, toArray } from "../../../_shared/core/html";
 import { fetchText } from "../../../_shared/core/http";
 import { absUrl } from "../../../_shared/core/url";
-import { emptyServer, resolveEpisodeServer } from "../../../_shared/onlinestream/provider-helpers";
+import { emptyServer, filterByAudio, resolveEpisodeServer } from "../../../_shared/onlinestream/provider-helpers";
 import { AnimeSource } from "../../../_shared/onlinestream/source";
 import { extractAnimegg } from "./extractor";
 
@@ -102,14 +102,14 @@ export class Provider extends AnimeSource {
         return episodes.map((episode) => ({ ...episode, audio }));
     }
 
-    protected async findEpisodeServer(episode: EpisodeDetails, server: string): Promise<EpisodeServer> {
+    protected async findEpisodeServer(episode: Episode, server: string): Promise<EpisodeServer> {
         const html = await fetchText(absUrl(episode.id, `${WEBSITE}/`));
         if (!html) return emptyServer(server);
 
         const entries = findVersions(html);
         const serversMap: ServersMap = entries.length > 0 ? { [SERVER]: entries } : {};
 
-        return resolveEpisodeServer(serversMap, server, (_, entry) => extractAnimegg(entry.url, entry.label));
+        return resolveEpisodeServer(filterByAudio(serversMap, episode.preferredAudio, (entry) => entry.label), server, (_, entry) => extractAnimegg(entry.url, entry.label));
     }
 
     private async findAudio(episodes: EpisodeDetails[]): Promise<string[]> {

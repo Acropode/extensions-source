@@ -93,15 +93,15 @@ function toSource(id: string, server: string, video: VideoSource): Source {
     };
 }
 
-export function videoDelivery(findServer: (episode: EpisodeDetails, server: string) => Promise<EpisodeServer>): Delivery {
-    async function loadVideos(id: string, server: string): Promise<EpisodeServer> {
-        const key = `videos:${server}:${id}`;
+export function videoDelivery(findServer: (episode: Episode, server: string) => Promise<EpisodeServer>): Delivery {
+    async function loadVideos(id: string, server: string, preferredAudio?: AudioPreference): Promise<EpisodeServer> {
+        const key = `videos:${server}:${preferredAudio ?? ""}:${id}`;
         const cached = __SEANIME__ ? null : await recall<EpisodeServer>(key);
         if (cached && secondsLeft(cached) > 0) return cached;
 
         return store(
             key,
-            () => findServer({ id, number: 0, url: "" }, server),
+            () => findServer({ id, number: 0, url: "", preferredAudio }, server),
             (result) => result.videoSources.length === 0,
             secondsLeft,
         );
@@ -114,7 +114,7 @@ export function videoDelivery(findServer: (episode: EpisodeDetails, server: stri
 
         async find(context, ref) {
             const servers = context.server ? [context.server] : serverNames();
-            const found = await settleSome(servers.map(async (server) => ({ server, result: await loadVideos(ref.nativeId, server) })));
+            const found = await settleSome(servers.map(async (server) => ({ server, result: await loadVideos(ref.nativeId, server, context.audio) })));
             const seen = new Set<string>();
             const items: Source[] = [];
 
@@ -137,10 +137,10 @@ export function videoDelivery(findServer: (episode: EpisodeDetails, server: stri
             };
         },
 
-        async resolve(_context, input) {
+        async resolve(context, input) {
             const server = input.sourceId.split("|")[0] ?? "";
-            const cached = await recall<EpisodeServer>(`videos:${server}:${input.ref.nativeId}`);
-            const result = cached && secondsLeft(cached) > 0 ? cached : await loadVideos(input.ref.nativeId, server);
+            const cached = await recall<EpisodeServer>(`videos:${server}:${context.audio ?? ""}:${input.ref.nativeId}`);
+            const result = cached && secondsLeft(cached) > 0 ? cached : await loadVideos(input.ref.nativeId, server, context.audio);
             const video = findVideo(input.sourceId, server, result.videoSources);
             if (!video) throw unavailable("Source not found.");
 
@@ -166,5 +166,5 @@ export abstract class AnimeSource extends CatalogSource {
 
     protected abstract override findInstallments(id: string): Promise<Episode[] | null>;
 
-    protected abstract findEpisodeServer(episode: EpisodeDetails, server: string): Promise<EpisodeServer>;
+    protected abstract findEpisodeServer(episode: Episode, server: string): Promise<EpisodeServer>;
 }

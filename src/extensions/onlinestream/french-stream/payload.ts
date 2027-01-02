@@ -4,7 +4,7 @@ import { decodeEntities } from "../../../_shared/core/html";
 import { fetchForm, fetchJson } from "../../../_shared/core/http";
 import { parseJson } from "../../../_shared/core/json";
 import { extract, hasExtractor } from "../../../_shared/onlinestream/extractors";
-import { emptyServer, resolveEpisodeServer } from "../../../_shared/onlinestream/provider-helpers";
+import { emptyServer, filterByAudio, resolveEpisodeServer } from "../../../_shared/onlinestream/provider-helpers";
 import { AnimeSource } from "../../../_shared/onlinestream/source";
 import type { EpisodeId, EpisodesData, FilmData, MovieEpisodeId, TvEpisodeId } from "./dto";
 
@@ -78,7 +78,7 @@ export class Provider extends AnimeSource {
             });
     }
 
-    protected async findEpisodeServer(episode: EpisodeDetails, server: string): Promise<EpisodeServer> {
+    protected async findEpisodeServer(episode: Episode, server: string): Promise<EpisodeServer> {
         const episodeInfo = parseJson<EpisodeId>(episode.id);
         if (!episodeInfo) return emptyServer(server);
 
@@ -86,7 +86,7 @@ export class Provider extends AnimeSource {
             ? await this.getTvServers(episodeInfo)
             : await this.getMovieServers(episodeInfo);
 
-        return resolveEpisodeServer(serversMap, server, (name, entry) => extract(name, entry.url, entry.label.toUpperCase()), hasExtractor);
+        return resolveEpisodeServer(filterByAudio(serversMap, episode.preferredAudio, (entry) => entry.label), server, (name, entry) => extract(name, entry.url, entry.label.toUpperCase()), hasExtractor);
     }
 
     private fetchEpisodesData(id: string): Promise<EpisodesData | null> {

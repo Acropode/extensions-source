@@ -79,16 +79,12 @@ export function videoDelivery(findServer: (episode: EpisodeDetails, server: stri
             return { ...toSource(input.sourceId, result.server, video), expiresAt: handle.expiresAt, handle };
         },
 
-        async choices(episodeId): Promise<SourceListResult["choices"]> {
+        choices(installments): SourceListResult["choices"] {
             if (__SEANIME__) return {};
 
-            const servers = serverNames();
-            const results = await Promise.all(episodeId ? servers.map((server) => loadVideos(episodeId, server).catch(() => null)) : []);
-            const videos = results.flatMap((result) => result?.videoSources ?? []);
-
             return {
-                server: servers.map((server) => ({ id: server, label: server })),
-                audio: toAudioChoices(videos.map(audioOf)),
+                server: serverNames().map((server) => ({ id: server, label: server })),
+                audio: toAudioChoices(installments.flatMap((installment) => installment.audio ?? []).map((audio) => audio.toLowerCase())),
                 quality: [{ id: "auto", label: "Auto" }],
             };
         },
@@ -97,6 +93,8 @@ export function videoDelivery(findServer: (episode: EpisodeDetails, server: stri
 
 export abstract class AnimeSource extends CatalogSource {
     readonly delivery = videoDelivery((episode, server) => this.findEpisodeServer(episode, server));
+
+    protected abstract override findInstallments(id: string): Promise<Episode[] | null>;
 
     protected abstract findEpisodeServer(episode: EpisodeDetails, server: string): Promise<EpisodeServer>;
 }

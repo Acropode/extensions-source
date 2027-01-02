@@ -23,6 +23,7 @@ declare type Installment = {
     scanlator?: string;
     language?: string;
     updatedAt?: string;
+    audio?: string[];
 };
 
 declare type SourceRecord = { ref: Ref; name: string; extra?: { image?: string; synonyms?: string[]; url?: string; subOrDub?: "sub" | "dub" | "both" } };
@@ -107,7 +108,7 @@ declare type Delivery = {
     installmentType: "video" | "chapter";
     find(context: Context, ref: Ref): Promise<SourcePage>;
     resolve(context: Context, input: SourceResolveInput): Promise<Source>;
-    choices?(installmentId?: string): Promise<SourceListResult["choices"]>;
+    choices?(installments: Installment[]): SourceListResult["choices"];
 };
 
 declare type ProviderSource = Pick<CayeSource, "search" | "list"> & { readonly delivery: Delivery };

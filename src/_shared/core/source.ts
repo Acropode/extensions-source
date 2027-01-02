@@ -95,7 +95,7 @@ export abstract class CatalogSource implements ProviderSource {
                     extra: { url, chapter, index, updatedAt },
                 };
             }),
-            choices: (await this.delivery.choices?.(installments[0]?.id)) ?? {},
+            choices: this.delivery.choices?.(installments) ?? {},
         };
     }
 }

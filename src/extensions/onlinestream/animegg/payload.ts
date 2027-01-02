@@ -32,6 +32,16 @@ function findNear(anchor: Selection, selector: string): string {
     return "";
 }
 
+function findVersions(html: string): { url: string; label: string }[] {
+    const $ = loadHtml(html);
+
+    return VERSIONS.flatMap(({ tab, label }) => {
+        const src = $(`div#${tab} iframe[src]`).first().attr("src");
+
+        return src ? [{ url: absUrl(src, `${WEBSITE}/`), label }] : [];
+    });
+}
+
 function sanitizeQuery(text: string): string {
     return normalizeText(text.replace(QUOTES_RE, "").replace(PUNCTUATION_RE, " "));
 }
@@ -69,11 +79,11 @@ export class Provider extends AnimeSource {
         return [];
     }
 
-    protected async findInstallments(id: string): Promise<EpisodeDetails[]> {
+    protected async findInstallments(id: string): Promise<Episode[]> {
         const html = await fetchText(`${WEBSITE}/series/${id}`);
         if (!html) return [];
 
-        return toArray(loadHtml(html)("a.anm_det_pop[href]"))
+        const episodes = toArray(loadHtml(html)("a.anm_det_pop[href]"))
             .map((anchor) => {
                 const href = anchor.attr("href") ?? "";
                 const label = findNear(anchor, "strong");
@@ -86,21 +96,27 @@ export class Provider extends AnimeSource {
                 };
             })
             .sort((a, b) => a.number - b.number);
+
+        const audio = __SEANIME__ ? [] : await this.findAudio(episodes);
+
+        return episodes.map((episode) => ({ ...episode, audio }));
     }
 
     protected async findEpisodeServer(episode: EpisodeDetails, server: string): Promise<EpisodeServer> {
         const html = await fetchText(absUrl(episode.id, `${WEBSITE}/`));
         if (!html) return emptyServer(server);
 
-        const $ = loadHtml(html);
-        const entries = VERSIONS.flatMap(({ tab, label }) => {
-            const src = $(`div#${tab} iframe[src]`).first().attr("src");
-
-            return src ? [{ url: absUrl(src, `${WEBSITE}/`), label }] : [];
-        });
+        const entries = findVersions(html);
         const serversMap: ServersMap = entries.length > 0 ? { [SERVER]: entries } : {};
 
         return resolveEpisodeServer(serversMap, server, (_, entry) => extractAnimegg(entry.url, entry.label));
+    }
+
+    private async findAudio(episodes: EpisodeDetails[]): Promise<string[]> {
+        const samples = [...new Set([episodes[0], episodes[episodes.length - 1]].flatMap((episode) => (episode ? [episode.url] : [])))];
+        const pages = await Promise.all(samples.map((url) => fetchText(url).catch(() => null)));
+
+        return [...new Set(pages.flatMap((page) => (page ? findVersions(page).map(({ label }) => label) : [])))];
     }
 
     private async fetchSearchResults(query: string): Promise<SearchResult[]> {

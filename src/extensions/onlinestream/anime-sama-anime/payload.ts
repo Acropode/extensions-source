@@ -127,17 +127,20 @@ export class Provider extends AnimeSource {
         });
     }
 
-    protected async findInstallments(id: string): Promise<EpisodeDetails[]> {
+    protected async findInstallments(id: string): Promise<Episode[]> {
         const season = splitSeasonPath(id);
         if (!season) return [];
 
         const links = await this.loadLang(season.base, season.lang);
         const count = Math.max(0, ...(links?.lists ?? []).map((list) => list.length));
 
+        const languages = __SEANIME__ || count === 0 ? [] : await this.loadLanguages(season.base, season.lang);
+
         return Array.from({ length: count }, (_, index) => {
             const number = season.start + index;
             const episodeId = JSON.stringify({ base: season.base, lang: season.lang, index } satisfies EpisodeId);
-            return { id: episodeId, number, url: pageUrl(season.base, season.lang), title: `Episode ${number}` };
+            const audio = languages.filter(({ links: other }) => other?.lists.some((list) => list[index])).map(({ lang }) => lang);
+            return { id: episodeId, number, url: pageUrl(season.base, season.lang), title: `Episode ${number}`, audio };
         });
     }
 
@@ -204,15 +207,8 @@ export class Provider extends AnimeSource {
         const firstHtml = await this.fetchPage(pageUrl(episodeInfo.base, episodeInfo.lang));
         if (!firstHtml) return {};
 
-        const langs = parseAvailableLangs(firstHtml);
         const lecteurs = parseLecteurs(firstHtml);
-        const seasons = await Promise.all(
-            (langs.length > 0 ? langs : [episodeInfo.lang]).map(async (lang) => {
-                const links = this.loadLang(episodeInfo.base, lang);
-
-                return { lang, links: await (lang === episodeInfo.lang ? links : links.catch(() => null)) };
-            }),
-        );
+        const seasons = await this.loadLanguages(episodeInfo.base, episodeInfo.lang);
 
         const servers: Record<string, LinkEntry[]> = {};
 
@@ -226,6 +222,19 @@ export class Provider extends AnimeSource {
         }
 
         return servers;
+    }
+
+    private async loadLanguages(base: string, requested: string): Promise<{ lang: string; links: SeasonLinks | null }[]> {
+        const html = await this.fetchPage(pageUrl(base, requested));
+        const langs = html ? parseAvailableLangs(html) : [];
+
+        return Promise.all(
+            (langs.length > 0 ? langs : [requested]).map(async (lang) => {
+                const links = this.loadLang(base, lang);
+
+                return { lang, links: await (lang === requested ? links : links.catch(() => null)) };
+            }),
+        );
     }
 
     private loadLang(base: string, lang: string): Promise<SeasonLinks | null> {

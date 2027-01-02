@@ -14,6 +14,18 @@ const NON_VERSION_KEYS = new Set(["info"]);
 
 const SEARCH_RE = /location\.href='\/(\d+)-([^']+?)\.html'(?:(?!location\.href=)[\s\S])*?<div class='search-title'>([^<]+)<\/div>/g;
 
+function hasPlayer(servers: Record<string, string | null> | undefined): boolean {
+    return Object.entries(servers ?? {}).some(([name, url]) => !IGNORED_SERVERS.has(name) && Boolean(url));
+}
+
+function filmAudio(film: FilmData): string[] {
+    const versions = Object.entries(film.players ?? {})
+        .filter(([name]) => !IGNORED_SERVERS.has(name))
+        .flatMap(([, entries]) => Object.entries(entries).filter(([, url]) => url));
+
+    return [...new Set(versions.map(([version]) => (version === "default" ? "VO" : version)))];
+}
+
 function episodeVersions(data: EpisodesData): [string, EpisodesData[string]][] {
     return Object.entries(data).filter(([key]) => !NON_VERSION_KEYS.has(key));
 }
@@ -35,7 +47,7 @@ export class Provider extends AnimeSource {
         }));
     }
 
-    protected async findInstallments(id: string): Promise<EpisodeDetails[]> {
+    protected async findInstallments(id: string): Promise<Episode[]> {
         const json = await this.fetchEpisodesData(id);
         if (!json) return [];
 
@@ -44,9 +56,9 @@ export class Provider extends AnimeSource {
 
         if (episodeNumbers.size === 0) {
             const film = await this.fetchFilmData(id);
-            if (Object.keys(film?.players ?? {}).length === 0) return [];
+            if (!film || Object.keys(film.players ?? {}).length === 0) return [];
 
-            return [{ id: JSON.stringify({ id, type: "movie" }), number: 1, url, title: "Film" }];
+            return [{ id: JSON.stringify({ id, type: "movie" }), number: 1, url, title: "Film", audio: filmAudio(film) }];
         }
 
         const episodes = new Map<number, string>();
@@ -60,7 +72,9 @@ export class Provider extends AnimeSource {
             .sort(([a], [b]) => a - b)
             .map(([number, num]) => {
                 const episodeId = JSON.stringify({ id, type: "tv", num });
-                return { id: episodeId, number, url, title: `Episode ${num}` };
+                const audio = episodeVersions(json).flatMap(([version, list]) => (hasPlayer(list?.[num]) ? [version] : []));
+
+                return { id: episodeId, number, url, title: `Episode ${num}`, audio };
             });
     }
 
